@@ -1,22 +1,22 @@
-# Solstice Pod Android
+# OpenPod Android
 
 ### Android 15 (LineageOS 22.2) TV port for the Mersive Solstice Pod Gen3 (`SP8096`)
 
-> **Looking for the full SP8096 guide?** Hardware teardown, Mainline Linux 6.12, 5-Pod clustering, OpenPod, and Pod Patcher walkthroughs now live at **[Solstice Pod Hub](https://notadeviamameatpopsicle.github.io/Solstice-Pod-Hub/)**.
+> **Looking for the full SP8096 guide?** Hardware teardown, OpenPod Linux (Mainline 6.12), 5-Pod clustering, OpenPod Conference, and OpenPod Patcher walkthroughs live at **[OpenPod Hub](https://notadeviamameatpopsicle.github.io/OpenPod-Hub/)**.
 
 Surplus **Mersive Solstice Pod Gen3 (`SP8096`)** boxes ship with a locked Android 7.1.1 build on Linux 3.18 around a Qualcomm Snapdragon 820 (`APQ8096`), 4 GB RAM, 16 GB eMMC, dual HDMI outputs, Gigabit PoE+, dual USB 3.0, and QCA6174A Wi-Fi/Bluetooth.
 
 This repository holds the reproducible kernel patches (`0001`-`0028` on Linux `4.4.302-podmin+`), init/thermal/power configs, `pod-cec-daemon`, and donor build scripts for running cold self-booting **Android 15 TV (LineageOS 22.2)** on physical hardware. Native 4K@60 Hz `HDMI 1`, `HDMI 2` (`ADV7533`), `HDMI-CEC` TV remote control, 5 GHz `ath10k_pci` Wi-Fi, Bluetooth A2DP, Gigabit Ethernet, 3.5 mm stereo audio, and full CPU/GPU clock scaling are verified on TV hardware; kernel/CLI `TC358840` front HDMI-IN capture works in RAM-boot tests while Android app UI integration remains pending.
 
 <p>
-  <a href="https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android/actions/workflows/ci.yml"><img src="https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android/actions/workflows/ci.yml/badge.svg" alt="CI" height="18"></a>
+  <a href="https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Android/actions/workflows/ci.yml"><img src="https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Android/actions/workflows/ci.yml/badge.svg" alt="CI" height="18"></a>
   <img src="https://img.shields.io/badge/SoC-APQ8096-2274c7?style=flat" alt="SoC" height="18">
   <img src="https://img.shields.io/badge/Android-15_(4.4.302)-2ea44f?style=flat" alt="Android 15" height="18">
-  <a href="https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/Release-v0.2.0-orange?style=flat" alt="Release v0.2.0" height="18"></a>
+  <a href="https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Android/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/Release-v0.2.0-orange?style=flat" alt="Release v0.2.0" height="18"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0_%2F_GPL--2.0-blue?style=flat" alt="License" height="18"></a>
 </p>
 
-**[Solstice Pod Hub](https://notadeviamameatpopsicle.github.io/Solstice-Pod-Hub/)** · **[Current status](#current-status)** · **[v0.2.0 Tuning](#v020-performance--thermal-tuning)** · **[Bring-up highlights](#bring-up-highlights)** · **[Build & flash](#build--flash)** · **[Repository layout](#repository-layout)** · **[Changelog](CHANGELOG.md)**
+**[OpenPod Hub](https://notadeviamameatpopsicle.github.io/OpenPod-Hub/)** · **[Current status](#current-status)** · **[v0.2.0 Tuning](#v020-performance--thermal-tuning)** · **[Bring-up highlights](#bring-up-highlights)** · **[Build & flash](#build--flash)** · **[Repository layout](#repository-layout)** · **[Changelog](CHANGELOG.md)**
 
 | Projectivy Launcher (4K@60 Hz) | Android 15 (LineageOS 22.2) |
 | :---: | :---: |
@@ -70,8 +70,8 @@ In `v0.2.0`, phone-oriented thermal rules that held the SoC at `1190 / 1478 MHz`
 > **Source-only repository:** No proprietary vendor blobs, ROM images, or APKs are redistributed here. Follow `docs/BUILD.md` to assemble the three images from official upstream LineageOS 22.2 donor builds.
 
 1. **Build the Android 15 images:** Follow [`docs/BUILD.md`](docs/BUILD.md) on Ubuntu 24.04 / WSL2 to generate `pod44-los22-boot-signed.img`, `pod44-los22-recovery-signed.img`, and `pod-los22-system.simg`.
-2. **Open the case & back up stock partitions:** Follow the **[Solstice Pod Hub Teardown & Safety Guide](https://notadeviamameatpopsicle.github.io/Solstice-Pod-Hub/safety.html)** (and [`docs/SAFETY.md`](docs/SAFETY.md)) to save `boot`, `recovery`, `persist`, `modem`, and `bt_firmware`, then hold internal `VOL-` (`S3`) on power-up to enter Fastboot.
-3. **Flash & provision:** Use **[Pod Patcher v0.2.2](https://github.com/NotADevIAmaMeatPopsicle/Pod-Patcher/releases/latest)** (recommended cross-platform GUI with Easy Mode TV defaults and 34-app upstream picker including OpenPod) or [`installer/flash-new-pod.ps1`](installer/README.md) on Windows PowerShell. Both leave `persist`, `modem`, and `bt_firmware` untouched.
+2. **Open the case & back up stock partitions:** Follow the **[OpenPod Hub Teardown & Safety Guide](https://notadeviamameatpopsicle.github.io/OpenPod-Hub/safety.html)** (and [`docs/SAFETY.md`](docs/SAFETY.md)) to save `boot`, `recovery`, `persist`, `modem`, and `bt_firmware`, then hold internal `VOL-` (`S3`) on power-up to enter Fastboot.
+3. **Flash & provision:** Use **[OpenPod Patcher v0.2.2](https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Patcher/releases/latest)** (recommended cross-platform GUI with Easy Mode TV defaults and 34-app upstream picker including OpenPod Conference) or [`installer/flash-new-pod.ps1`](installer/README.md) on Windows PowerShell. Both leave `persist`, `modem`, and `bt_firmware` untouched.
 
 ---
 
@@ -88,10 +88,10 @@ In `v0.2.0`, phone-oriented thermal rules that held the SoC at `1190 / 1478 MHz`
 
 ## Related projects & credits
 
-- **[Solstice Pod Hub](https://notadeviamameatpopsicle.github.io/Solstice-Pod-Hub/)**: Central guide covering SP8096 hardware internals, Android 15 TV, Mainline Linux 6.12, OpenPod, Pod Patcher, and teardown/recovery
-- **[Pod-Patcher](https://github.com/NotADevIAmaMeatPopsicle/Pod-Patcher)**: Cross-platform Rust GUI flasher, upgrader, app picker, and SHA-256 backup/restore utility
-- **[Solstice-Pod-Linux](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Linux)**: Mainline Linux `6.12.22` LTS kernel/DTS port, `TC358840` 1080p60 + `QUAT_MI2S` HDMI-IN capture, and 5-Pod cluster documentation
-- **[OpenPod (`v1.0.0`)](https://github.com/NotADevIAmaMeatPopsicle/OpenPod/releases/tag/v1.0.0)**: Self-contained Android TV wireless screen sharing, scan-and-join QR, Touchless Markup, digital signage, room calendar, and Home Assistant MQTT APK (`io.openpod.tv`)
+- **[OpenPod Hub](https://notadeviamameatpopsicle.github.io/OpenPod-Hub/)**: Central guide covering SP8096 hardware internals, Android 15 TV, Mainline Linux 6.12, OpenPod Conference, OpenPod Patcher, and teardown/recovery
+- **[OpenPod Patcher](https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Patcher)**: Cross-platform Rust GUI flasher, upgrader, app picker, and SHA-256 backup/restore utility
+- **[OpenPod Linux](https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Linux)**: Mainline Linux `6.12.22` LTS kernel/DTS port, `TC358840` 1080p60 + `QUAT_MI2S` HDMI-IN capture, and 5-Pod cluster documentation
+- **[OpenPod Conference (`v1.0.0`)](https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Conference/releases/tag/v1.0.0)**: Self-contained Android TV wireless screen sharing, scan-and-join QR, Touchless Markup, digital signage, room calendar, and Home Assistant MQTT APK (`io.openpod.tv`)
 
 Credit to [erikb-lab/solstice-pod-gen3-androidtv](https://github.com/erikb-lab/solstice-pod-gen3-androidtv) for the initial Solstice Pod Gen3 Android TV lead and bring-up work.
 

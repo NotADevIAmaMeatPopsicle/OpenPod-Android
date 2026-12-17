@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Solstice Pod Android: Mersive Solstice Pod Gen3 (SP8096) on Android 15</title>
+  <title>OpenPod Android: Mersive Solstice Pod Gen3 (SP8096) on Android 15</title>
   <meta name="description" content="Giving a retired Mersive Solstice Pod Gen3 (SP8096 / APQ8096) a second life as a 4K Android 15 (LineageOS 22.2) TV box.">
   <style>
     :root {
@@ -327,8 +327,8 @@
         <a href="#flash">Teardown &amp; flash</a>
         <a href="software.html">Software &amp; UI</a>
         <a href="cluster.html">5-Pod Cluster</a>
-        <a href="https://notadeviamameatpopsicle.github.io/Solstice-Pod-Hub/">Pod Hub</a>
-        <a href="https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android">GitHub</a>
+        <a href="https://notadeviamameatpopsicle.github.io/OpenPod-Hub/">Pod Hub</a>
+        <a href="https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Android">GitHub</a>
       </nav>
     </div>
   </header>
@@ -336,7 +336,7 @@
   <main class="wrap">
     <div class="hero">
       <div>
-        <h1>Solstice Pod Android</h1>
+        <h1>OpenPod Android</h1>
         <p class="subtitle">Giving a retired Mersive Solstice Pod Gen3 (<code>SP8096</code>) a second life as a 4K Android 15 TV box.</p>
         <div class="pills">
           <span class="pill">APQ8096 · Snapdragon 820</span>
@@ -378,7 +378,7 @@
       </div>
 
       <div class="callout">
-        <strong>Building custom kernels?</strong> Because the enclosure has no external reset button, test custom kernels with <code>fastboot boot</code> (RAM boot) before flashing: see <a href="https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android/blob/main/docs/SAFETY.md">docs/SAFETY.md</a> for recovery and bootloader layout notes.
+        <strong>Building custom kernels?</strong> Because the enclosure has no external reset button, test custom kernels with <code>fastboot boot</code> (RAM boot) before flashing: see <a href="https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Android/blob/main/docs/SAFETY.md">docs/SAFETY.md</a> for recovery and bootloader layout notes.
       </div>
     </section>
 
@@ -474,7 +474,7 @@
               <td><strong>HDMI Input</strong></td>
               <td>Toshiba <code>TC358840</code> (HDMI &rarr; CSI-2 + <code>QUAT_MI2S_TX</code>)</td>
               <td><span class="tag ok">Verified (RAM boot)</span></td>
-              <td>Live 1920&times;1080 UYVY video (<code>msm_camera_v2</code>) + 48 kHz stereo audio verified on Android 15 (OpenPod Phase 2 viewer planned); cold-boot <strong>Working</strong> on <a href="https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Linux">Linux 6.12</a></td>
+              <td>Live 1920&times;1080 UYVY video (<code>msm_camera_v2</code>) + 48 kHz stereo audio verified on Android 15 (OpenPod Phase 2 viewer planned); cold-boot <strong>Working</strong> on <a href="https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Linux">Linux 6.12</a></td>
             </tr>
             <tr>
               <td><strong>HDMI-CEC</strong></td>
@@ -486,7 +486,7 @@
               <td><strong>Linux / Docker</strong></td>
               <td>Mainline Linux <code>6.12.22</code> LTS (<code>Debian 12</code> Desktop &amp; Server)</td>
               <td><span class="tag ok">Working</span></td>
-              <td>Cold-boot XFCE4 desktop, Adreno 530, Dual HDMI, live 1080p60/stereo HDMI-in, Docker CE 29.10.1, and <a href="cluster.html">5-Pod Swarm/OpenMPI/LLM cluster</a> (<a href="https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Linux">Solstice-Pod-Linux</a>)</td>
+              <td>Cold-boot XFCE4 desktop, Adreno 530, Dual HDMI, live 1080p60/stereo HDMI-in, Docker CE 29.10.1, and <a href="cluster.html">5-Pod Swarm/OpenMPI/LLM cluster</a> (<a href="https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Linux">OpenPod-Linux</a>)</td>
             </tr>
             <tr>
               <td><strong>Windows ARM64</strong></td>
@@ -501,7 +501,7 @@
 
     <section id="flash">
       <h2>Teardown &amp; flashing walkthrough</h2>
-      <p>Once you have built the three images (<code>pod44-los22-boot-signed.img</code>, <code>pod44-los22-recovery-signed.img</code>, <code>pod-los22-system.simg</code>) from <a href="https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android/blob/main/docs/BUILD.md">docs/BUILD.md</a> and have Android Platform Tools (<code>adb</code> and <code>fastboot</code>, plus the Google <code>Android Bootloader Interface</code> USB driver on Windows), getting a stock Mersive Solstice Pod Gen3 (<code>SP8096</code>) onto Android 15 takes about 5–10 minutes.</p>
+      <p>Once you have built the three images (<code>pod44-los22-boot-signed.img</code>, <code>pod44-los22-recovery-signed.img</code>, <code>pod-los22-system.simg</code>) from <a href="https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Android/blob/main/docs/BUILD.md">docs/BUILD.md</a> and have Android Platform Tools (<code>adb</code> and <code>fastboot</code>, plus the Google <code>Android Bootloader Interface</code> USB driver on Windows), getting a stock Mersive Solstice Pod Gen3 (<code>SP8096</code>) onto Android 15 takes about 5–10 minutes.</p>
 
       <div class="grid-2">
         <figure class="photo">
@@ -537,30 +537,30 @@
         <div class="story-item">
           <h3><span class="story-num">4</span>Back up stock partitions and flash Android 15</h3>
           <p>If you haven't backed up this Pod yet, save copies of <code>boot</code>, <code>recovery</code>, <code>persist</code>, <code>modem</code>, and <code>bluetooth</code> first.</p>
-          <p><strong>Option A: Use <a href="https://github.com/NotADevIAmaMeatPopsicle/Pod-Patcher">Pod Patcher</a> (Recommended GUI Flasher, Windows / macOS / Linux)</strong></p>
+          <p><strong>Option A: Use <a href="https://github.com/NotADevIAmaMeatPopsicle/OpenOpenPod-Patcher">OpenPod Patcher</a> (Recommended GUI Flasher, Windows / macOS / Linux)</strong></p>
           <div class="grid-2" style="margin: 10px 0 14px;">
             <figure style="margin: 0;">
-              <img src="images/pod-patcher-install.png" alt="Pod Patcher Install and Upgrade tab" style="width: 100%; border-radius: 8px;">
-              <figcaption style="font-size: 0.85em; opacity: 0.8; margin-top: 4px;">Pod Patcher: Install &amp; Upgrade</figcaption>
+              <img src="images/pod-patcher-install.png" alt="OpenPod Patcher Install and Upgrade tab" style="width: 100%; border-radius: 8px;">
+              <figcaption style="font-size: 0.85em; opacity: 0.8; margin-top: 4px;">OpenPod Patcher: Install &amp; Upgrade</figcaption>
             </figure>
             <figure style="margin: 0;">
-              <img src="images/pod-patcher-apps.png" alt="Pod Patcher App Picker tab" style="width: 100%; border-radius: 8px;">
-              <figcaption style="font-size: 0.85em; opacity: 0.8; margin-top: 4px;">Pod Patcher: Vetted App Picker</figcaption>
+              <img src="images/pod-patcher-apps.png" alt="OpenPod Patcher App Picker tab" style="width: 100%; border-radius: 8px;">
+              <figcaption style="font-size: 0.85em; opacity: 0.8; margin-top: 4px;">OpenPod Patcher: Vetted App Picker</figcaption>
             </figure>
           </div>
           <ol style="margin: 0 0 12px 20px; padding: 0;">
-            <li>Download the latest standalone binary from <a href="https://github.com/NotADevIAmaMeatPopsicle/Pod-Patcher/releases/latest">Pod Patcher Releases</a> (or build from source with <code>cargo build --release</code>). Because the prebuilt binaries are unsigned, Windows SmartScreen will prompt <em>"Windows protected your PC"</em>: click <strong>More info &rarr; Run anyway</strong> (macOS: right-click &rarr; <strong>Open</strong>). <strong>Android 15 TV</strong>, <strong>Linux Desktop</strong>, and <strong>Linux Server</strong> are active today; <strong>Windows ARM64</strong> remains work in progress.</li>
-            <li>Open <strong>Pod Patcher</strong>. The <strong>Live Self-Checks</strong> sidebar verifies <code>adb</code>/<code>fastboot</code>, your OS images, and Windows fastboot drivers. If Platform Tools are missing, click <strong>Download Platform Tools</strong> once to install Google's official copy automatically.</li>
+            <li>Download the latest standalone binary from <a href="https://github.com/NotADevIAmaMeatPopsicle/OpenOpenPod-Patcher/releases/latest">OpenPod Patcher Releases</a> (or build from source with <code>cargo build --release</code>). Because the prebuilt binaries are unsigned, Windows SmartScreen will prompt <em>"Windows protected your PC"</em>: click <strong>More info &rarr; Run anyway</strong> (macOS: right-click &rarr; <strong>Open</strong>). <strong>Android 15 TV</strong>, <strong>Linux Desktop</strong>, and <strong>Linux Server</strong> are active today; <strong>Windows ARM64</strong> remains work in progress.</li>
+            <li>Open <strong>OpenPod Patcher</strong>. The <strong>Live Self-Checks</strong> sidebar verifies <code>adb</code>/<code>fastboot</code>, your OS images, and Windows fastboot drivers. If Platform Tools are missing, click <strong>Download Platform Tools</strong> once to install Google's official copy automatically.</li>
             <li>Go to <strong>Paths &amp; Settings</strong> and select your <strong>OS Images Folder</strong> (<code>out/images</code>).</li>
             <li><em>(Optional)</em> Open <strong>App Picker</strong> to pick upstream apps (Vanilla default is just <strong>Projectivy Launcher</strong> and <strong>Aptoide TV</strong>; 32 more vetted open-source/official apps including <strong>OpenPod</strong> are opt-in) and click <strong>Download Selected to APKs Folder</strong>.</li>
-            <li>With your Pod showing as <code>FASTBOOT</code> in <strong>Connected Pods</strong>, open <strong>Install &amp; Upgrade</strong> and click <strong>Start Clean Install / Resume</strong>. Pod Patcher flashes, formats <code>userdata</code>/<code>cache</code> as <code>ext4</code>, applies safe TV defaults (switch to <strong>Advanced</strong> mode for opt-in Wireless ADB, USB MTP, or granular toggles), installs cached APKs, and runs a pass/fail check without ever touching <code>persist</code>, <code>modem</code>, or <code>bt_firmware</code>.</li>
+            <li>With your Pod showing as <code>FASTBOOT</code> in <strong>Connected Pods</strong>, open <strong>Install &amp; Upgrade</strong> and click <strong>Start Clean Install / Resume</strong>. OpenPod Patcher flashes, formats <code>userdata</code>/<code>cache</code> as <code>ext4</code>, applies safe TV defaults (switch to <strong>Advanced</strong> mode for opt-in Wireless ADB, USB MTP, or granular toggles), installs cached APKs, and runs a pass/fail check without ever touching <code>persist</code>, <code>modem</code>, or <code>bt_firmware</code>.</li>
           </ol>
           <p><strong>Option B: Windows PowerShell CLI script</strong></p>
           <pre><code>powershell -ExecutionPolicy Bypass -File .\installer\flash-new-pod.ps1 `
   -ImagesDir .\out\images `
   -PlatformToolsDir .\platform-tools `
   -ApksDir .\out\tv-apks</code></pre>
-          <p style="margin-bottom: 0;">The script flashes <code>boot</code>, <code>recovery</code>, and <code>system</code>, formats <code>userdata</code> and <code>cache</code> as <code>ext4</code>, reboots into Android 15, applies the TV defaults (hides the battery icon, locks landscape, disables leftover phone apps), installs any APKs in <code>ApksDir</code>, and runs a pass/fail verification check before marking the unit done in <code>flash-state.json</code>. It is resumable (if interrupted after flashing, re-running it picks up over ADB), supports <code>-Batch</code> for flashing multiple units back-to-back, and never touches <code>persist</code>, <code>modem</code>, or <code>bt_firmware</code>, so each Pod keeps its factory MAC addresses and calibration. Read <a href="https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android/blob/main/docs/SAFETY.md">docs/SAFETY.md</a> before flashing.</p>
+          <p style="margin-bottom: 0;">The script flashes <code>boot</code>, <code>recovery</code>, and <code>system</code>, formats <code>userdata</code> and <code>cache</code> as <code>ext4</code>, reboots into Android 15, applies the TV defaults (hides the battery icon, locks landscape, disables leftover phone apps), installs any APKs in <code>ApksDir</code>, and runs a pass/fail verification check before marking the unit done in <code>flash-state.json</code>. It is resumable (if interrupted after flashing, re-running it picks up over ADB), supports <code>-Batch</code> for flashing multiple units back-to-back, and never touches <code>persist</code>, <code>modem</code>, or <code>bt_firmware</code>, so each Pod keeps its factory MAC addresses and calibration. Read <a href="https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Android/blob/main/docs/SAFETY.md">docs/SAFETY.md</a> before flashing.</p>
         </div>
         <div class="story-item">
           <h3><span class="story-num">5</span>Put it back together and hook it up to your TV</h3>
@@ -571,15 +571,15 @@
   </main>
 
   <footer class="wrap">
-    <div>Solstice Pod Android &middot; Apache-2.0 (scripts/docs) &amp; GPL-2.0 (kernel patches/shims)</div>
+    <div>OpenPod Android &middot; Apache-2.0 (scripts/docs) &amp; GPL-2.0 (kernel patches/shims)</div>
     <div>
       <a href="index.html">Overview</a> &middot;
       <a href="software.html">Software &amp; UI</a> &middot;
       <a href="cluster.html">5-Pod Cluster</a> &middot;
-      <a href="https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android/blob/main/docs/ARCHITECTURE.md">Architecture</a> &middot;
-      <a href="https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android/blob/main/docs/BUILD.md">Build guide</a> &middot;
-      <a href="https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android/blob/main/docs/SAFETY.md">Safety</a> &middot;
-      <a href="https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Android/blob/main/NOTICE.md">Notice</a>
+      <a href="https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Android/blob/main/docs/ARCHITECTURE.md">Architecture</a> &middot;
+      <a href="https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Android/blob/main/docs/BUILD.md">Build guide</a> &middot;
+      <a href="https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Android/blob/main/docs/SAFETY.md">Safety</a> &middot;
+      <a href="https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Android/blob/main/NOTICE.md">Notice</a>
     </div>
     <div style="flex-basis: 100%; font-size: 0.84rem; opacity: 0.9;">
       Big thanks to <a href="https://github.com/erikb-lab/solstice-pod-gen3-androidtv">erikb-lab/solstice-pod-gen3-androidtv</a> for the initial Solstice Pod Gen3 Android TV lead that helped get this project started.

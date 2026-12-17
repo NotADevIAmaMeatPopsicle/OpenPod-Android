@@ -79,4 +79,4 @@ bash /path/to/repo/system/scripts/prepare-pod-los22-system.sh
 bash /path/to/repo/system/scripts/patch-los22-pod-hals.sh
 ```
 
-This produces `$POD_OUT_DIR/pod-los22-system.simg` alongside `pod44-los22-boot-signed.img` and `pod44-los22-recovery-signed.img`, ready for `installer/flash-new-pod.ps1` or **Pod Patcher**.
+This produces `$POD_OUT_DIR/pod-los22-system.simg` alongside `pod44-los22-boot-signed.img` and `pod44-los22-recovery-signed.img`, ready for `installer/flash-new-pod.ps1` or **OpenPod Patcher**.

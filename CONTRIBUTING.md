@@ -1,6 +1,6 @@
 # Contributing
 
-Contributions to **Solstice-Pod-Android** are welcome. Please keep the following guidelines in mind when opening a pull request:
+Contributions to **OpenPod-Android** are welcome. Please keep the following guidelines in mind when opening a pull request:
 
 1. **Developer Certificate of Origin (DCO):** Every commit must include a `Signed-off-by:` trailer certifying that you have the right to submit the contribution under this repository's license (`git commit -s`). See [developercertificate.org](https://developercertificate.org/).
 2. **Kernel testing & layout checks:** Test custom kernels and `.ko` modules via `fastboot boot` (RAM boot) and confirm `kernel/scripts/check-image-layout.py` (`< 0x2000000` ceiling) and `kernel/scripts/verify-packed-diagnostic.py` pass before flashing. See [docs/SAFETY.md](docs/SAFETY.md) for recovery details.

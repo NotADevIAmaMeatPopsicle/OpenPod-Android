@@ -11,8 +11,8 @@
 ## 2. Front HDMI Input (Toshiba `TC358840`)
 
 - **Android 15 status:** **Verified at the kernel & CLI capture layer** via RAM-booted `4.4.302-podmin+` with `CONFIG_MSMB_CAMERA=y`: live **1920×1080 UYVY** video frames (`msm_camera_v2`) and **48 kHz stereo L/R audio** (`QUAT_MI2S_TX`) both captured cleanly on hardware.
-- **Mainline Linux 6.12 status:** **Working (cold-boot verified)**: sustained `1920×1080p60` (`59.98 fps`) + simultaneous 48 kHz stereo capture via `v4l2-ctl` / `media-ctl` / ALSA in [Solstice-Pod-Linux](https://github.com/NotADevIAmaMeatPopsicle/Solstice-Pod-Linux).
-- **Remaining Android 15 work:** Flash the verified camera/HDMI-in kernel to Android eMMC `boot` (optional release update) and wire `msm_camera_v2` + `QUAT_MI2S_TX` into **[OpenPod](https://github.com/NotADevIAmaMeatPopsicle/OpenPod)** (Phase 2) or a standalone Android TV viewer app.
+- **Mainline Linux 6.12 status:** **Working (cold-boot verified)**: sustained `1920×1080p60` (`59.98 fps`) + simultaneous 48 kHz stereo capture via `v4l2-ctl` / `media-ctl` / ALSA in [OpenPod-Linux](https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Linux).
+- **Remaining Android 15 work:** Flash the verified camera/HDMI-in kernel to Android eMMC `boot` (optional release update) and wire `msm_camera_v2` + `QUAT_MI2S_TX` into **[OpenPod](https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Conference)** (Phase 2) or a standalone Android TV viewer app.
 
 ### Hardware Wiring & Register Summary
 

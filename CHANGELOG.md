@@ -1,8 +1,11 @@
 # Changelog
 
-All notable changes to **Solstice Pod Android** (`SP8096` / Mersive Solstice Pod Gen3) are documented in this file.
+All notable changes to **OpenPod Android** (`SP8096` / Mersive Solstice Pod Gen3) are documented in this file.
 
 ## [Unreleased]
+
+### Changed
+- **Unified OpenPod suite branding:** Renamed repository branding to **OpenPod Android** and updated cross-project links across docs to **OpenPod Hub**, **OpenPod Linux**, **OpenPod Conference**, and **OpenPod Patcher**.
 
 ### Fixed
 - **Automatic Hardware Video Codec Negotiation (`system/scripts/patch-los22-pod-hals.sh`):** Disabled Android 15's CPU software AV1 decoders (`c2.android.av1-dav1d.decoder` and `c2.android.av1.decoder` via `update="true" enabled="false"` in `media_codecs_google_c2_video.xml`) so streaming apps like SmartTube and Plex automatically select Qualcomm Venus hardware H.264/HEVC/VP9 decode instead of stuttering on software AV1.
