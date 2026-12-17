@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/openpod-seed-pod.png" width="96" alt="OpenPod seed-pod icon">
+</p>
+
 # OpenPod Android
 
 ### Android 15 (LineageOS 22.2) TV port for the Mersive Solstice Pod Gen3 (`SP8096`)
