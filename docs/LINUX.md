@@ -1,6 +1,6 @@
 # Mainline Linux 6.12 LTS (Debian 12 Desktop & Server)
 
-Alongside Android 15 TV, the **Mersive Solstice Pod Gen3 (`SP8096` / `APQ8096`)** boots **Mainline Linux `6.12.22` LTS** with persistent **Debian 12 (Bookworm) ARM64** root filesystems in two flavors: a full **XFCE4 Desktop** and a headless **Docker Server**. Both are selectable in **[OpenPod Patcher](https://github.com/NotADevIAmaMeatPopsicle/OpenOpenPod-Patcher)** without touching factory partitions (`persist`, `modem`, or `bt_firmware`). Kernel sources, device trees, HDMI-in capture patches, and the 5-Pod cluster guide live in **[OpenPod-Linux](https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Linux)**, and the standalone Android TV wireless collaboration app lives in **[OpenPod](https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Conference)**.
+Alongside Android 15 TV, the **Mersive Solstice Pod Gen3 (`SP8096` / `APQ8096`)** boots **Mainline Linux `6.12.22` LTS** with persistent **Debian 12 (Bookworm) ARM64** root filesystems in two flavors: a full **XFCE4 Desktop** and a headless **Docker Server**. Both are selectable in **[OpenPod Patcher](https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Patcher)** without touching factory partitions (`persist`, `modem`, or `bt_firmware`). Kernel sources, device trees, HDMI-in capture patches, and the 5-Pod cluster guide live in **[OpenPod-Linux](https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Linux)**, and the standalone Android TV wireless collaboration app lives in **[OpenPod](https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Conference)**.
 
 ## Live Screen Capture (Hardware Verified on Physical SP8096)
 
@@ -11,7 +11,7 @@ Alongside Android 15 TV, the **Mersive Solstice Pod Gen3 (`SP8096` / `APQ8096`)*
 
 ## Download Prebuilt Images (`linux-v0.1.1`)
 
-Grab the prebuilt images and `SHA256SUMS.txt` from **[Release `linux-v0.1.1`](https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Linux/releases/tag/linux-v0.1.1)** and flash or RAM-boot them with **[OpenPod Patcher v0.2.2](https://github.com/NotADevIAmaMeatPopsicle/OpenOpenPod-Patcher/releases/latest)**:
+Grab the prebuilt images and `SHA256SUMS.txt` from **[Release `linux-v0.1.1`](https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Linux/releases/tag/linux-v0.1.1)** and flash or RAM-boot them with **[OpenPod Patcher v0.2.2](https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Patcher/releases/latest)**:
 
 - **`pod-linux612-boot-signed.img`** (`23.6 MiB`): Shared AOSP-signed Mainline Linux `6.12.22` LTS kernel + DTB + self-syncing `switch_root` initramfs.
 - **`pod-linux612-desktop-rootfs.simg`** (`1.47 GiB` sparse / `2900 MiB` ext4): Debian 12 XFCE4 Desktop; sized to fit cleanly inside SP8096's `3072 MiB` eMMC `system` partition.
@@ -63,7 +63,7 @@ Getting stock Android 7.1.1 TrustZone firmware on a 2016 `APQ8096` appliance to 
 
 ## Two Flavors (Shared Kernel & Auto-Syncing Initramfs)
 
-Both flavors share `pod-linux612-boot-signed.img` (which automatically syncs `/lib/modules/6.12.22-dirty/` onto your rootfs whenever the kernel modules change) and can be tested safely via **RAM-boot** (leaving Android 15 TV on eMMC untouched) or flashed persistently to eMMC (`boot` + `system` only) via **[OpenPod Patcher](https://github.com/NotADevIAmaMeatPopsicle/OpenOpenPod-Patcher)**:
+Both flavors share `pod-linux612-boot-signed.img` (which automatically syncs `/lib/modules/6.12.22-dirty/` onto your rootfs whenever the kernel modules change) and can be tested safely via **RAM-boot** (leaving Android 15 TV on eMMC untouched) or flashed persistently to eMMC (`boot` + `system` only) via **[OpenPod Patcher](https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Patcher)**:
 
 - **Linux Desktop (`Debian 12 XFCE4`):** Full desktop with LightDM auto-login (`pod` / `pod`), Mesa `freedreno` (`FD530`), Chromium, NetworkManager, Bluetooth (`blueman`), ALSA `dmix` HDMI audio, SSH, and `ttyGS0` serial console.
 - **Linux Server (`Debian 12 + Docker`):** Headless Debian 12 ARM64 (`sp8096-server`) with SSH, NetworkManager, QCA6174A Wi-Fi + Bluetooth, Venus 4K, and official **Docker CE + Compose v2** (`docker compose`) pre-installed. See [OpenPod-Linux `docs/CLUSTER.md`](https://github.com/NotADevIAmaMeatPopsicle/OpenPod-Linux/blob/main/docs/CLUSTER.md) and [docs/cluster.html](cluster.html) for multi-Pod PoE+ clustering.
