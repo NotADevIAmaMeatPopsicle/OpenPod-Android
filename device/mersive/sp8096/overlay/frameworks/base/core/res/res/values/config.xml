@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The OpenPod Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- UI_MODE_TYPE_TELEVISION (4) baked into framework-res -->
+    <integer name="config_defaultUiModeType">4</integer>
+    <bool name="config_lockUiMode">true</bool>
+
+    <!-- No cellular voice, SMS, or battery on wall/PoE+ SP8096 -->
+    <bool name="config_voice_capable">false</bool>
+    <bool name="config_sms_capable">false</bool>
+    <bool name="config_enableAutoPowerModes">true</bool>
+    <bool name="config_unplugTurnsOnScreen">false</bool>
+</resources>

@@ -1,0 +1,12 @@
+diff --git a/drivers/video/fbdev/msm/mdss_hdmi_edid.c b/drivers/video/fbdev/msm/mdss_hdmi_edid.c
+index 5e46b713..37c99955 100644
+--- a/drivers/video/fbdev/msm/mdss_hdmi_edid.c
++++ b/drivers/video/fbdev/msm/mdss_hdmi_edid.c
+@@ -75,7 +75,6 @@
+ #define EDID_VENDOR_ID_SIZE     4
+ #define EDID_IEEE_REG_ID        0x0c03
+ 
+-#define LGE_TEMP_PATCH_FOR_4K_OUT_FORMAT_TO_RGB
+ 
+ enum edid_screen_orientation {
+ 	LANDSCAPE = 1,
