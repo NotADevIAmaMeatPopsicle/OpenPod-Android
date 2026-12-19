@@ -323,7 +323,7 @@ if [ -d "$QCA_BT_HAL" ]; then
     echo "qcom.bluetooth.soc=rome"
     echo "persist.vendor.qcom.bluetooth.soc=rome"
     echo "vendor.qcom.bluetooth.soc=rome"
-    echo "bluetooth.device.default_name=Solstice Pod"
+    echo "bluetooth.device.default_name=OpenPod SP8096"
   } >> "$VDIR/build.prop"
   echo "Installed official LineageOS 22.2 Qualcomm QCA6174A Bluetooth HAL (gemini)"
 fi
@@ -335,7 +335,9 @@ cp -f "$REPO_ROOT/system/bin/init.power.sh" "$VDIR/bin/init.power.sh"
 chmod 0755 "$VDIR/bin/init.power.sh"
 cp -f "$REPO_ROOT/system/scripts/pod-hdmi-hotplug.sh" "$VDIR/bin/pod-hdmi-hotplug.sh"
 chmod 0755 "$VDIR/bin/pod-hdmi-hotplug.sh"
-echo "Installed thermal-engine-8996.conf, init.power.sh, and pod-hdmi-hotplug.sh"
+cp -f "$REPO_ROOT/system/scripts/pod-eth-mac.sh" "$VDIR/bin/pod-eth-mac.sh"
+chmod 0755 "$VDIR/bin/pod-eth-mac.sh"
+echo "Installed thermal-engine-8996.conf, init.power.sh, pod-hdmi-hotplug.sh, and pod-eth-mac.sh"
 
 POD_CEC_BIN="${POD_CEC_BIN:-$POD_STAGING_DIR/pod-cec-daemon}"
 if [ ! -f "$POD_CEC_BIN" ] && [ -f "$POD_DONOR_DIR/../pod-cec-daemon" ]; then
@@ -383,6 +385,22 @@ with open(path, "w", encoding="utf-8", newline="\n") as f:
 print(f"Disabled software AV1 decoders in {path} (av1_updated={n_av1})")
 PYEOF
 fi
+
+# 12. Declare Android TV / Leanback system features so unified streaming apps render 10-foot TV UI
+SDIR="$MNT/system"
+if [ -d "$MNT/system/system" ]; then
+  SDIR="$MNT/system/system"
+fi
+mkdir -p "$SDIR/etc/permissions"
+cat > "$SDIR/etc/permissions/android.software.leanback.xml" <<'XMLEOF'
+<?xml version="1.0" encoding="utf-8"?>
+<permissions>
+    <feature name="android.software.leanback" />
+    <feature name="android.hardware.type.television" />
+</permissions>
+XMLEOF
+chmod 0644 "$SDIR/etc/permissions/android.software.leanback.xml"
+echo "Installed Android TV Leanback feature permissions into $SDIR/etc/permissions/android.software.leanback.xml"
 
 sync
 umount "$MNT"

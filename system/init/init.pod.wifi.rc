@@ -38,6 +38,16 @@ on boot
     chmod 0660 /sys/class/rfkill/rfkill1/state
     chmod 0660 /sys/class/rfkill/rfkill1/device/extldo
 
+    # Apply factory Ethernet MAC from /persist/eth.txt before DHCP runs
+    start pod_eth_mac
+
+service pod_eth_mac /system/bin/sh /vendor/bin/pod-eth-mac.sh
+    user root
+    group root
+    seclabel u:r:shell:s0
+    oneshot
+    disabled
+
 service pod_hdmi_hotplug /system/bin/sh /vendor/bin/pod-hdmi-hotplug.sh
     user root
     group root

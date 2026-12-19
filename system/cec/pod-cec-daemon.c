@@ -22,7 +22,7 @@
 #define CEC_BASE        "/sys/devices/virtual/graphics/fb1/cec"
 #define CEC_PA_PATH     "/sys/devices/virtual/graphics/fb1/pa"
 #define LOGICAL_ADDR    8  /* Playback Device 2 (avoids colliding with consoles on LA 4) */
-#define OSD_NAME        "Solstice Pod"
+#define OSD_NAME        "OpenPod"
 
 struct cec_msg {
     uint8_t sender_id;
@@ -36,6 +36,7 @@ struct cec_msg {
 static volatile sig_atomic_t g_running = 1;
 static int g_uinput_fd = -1;
 static int g_last_key = -1;
+static int g_standby = 0;
 
 static void on_sig(int sig) {
     (void)sig;
@@ -122,6 +123,8 @@ static int map_cec_key(uint8_t cec_code) {
         case 0x49: return KEY_FASTFORWARD; /* Fast Forward */
         case 0x4B: return KEY_NEXTSONG;    /* Forward / Next */
         case 0x4C: return KEY_PREVIOUSSONG;/* Backward / Prev */
+        case 0x6C: return KEY_SLEEP;       /* Power Off Function */
+        case 0x6D: return KEY_WAKEUP;      /* Power On Function */
         default:   return -1;
     }
 }
@@ -139,7 +142,8 @@ static int init_uinput(void) {
         KEY_HOMEPAGE, KEY_MENU, KEY_BACK,
         KEY_VOLUMEUP, KEY_VOLUMEDOWN, KEY_MUTE,
         KEY_PLAY, KEY_STOP, KEY_PAUSE, KEY_REWIND, KEY_FASTFORWARD,
-        KEY_NEXTSONG, KEY_PREVIOUSSONG
+        KEY_NEXTSONG, KEY_PREVIOUSSONG,
+        KEY_SLEEP, KEY_WAKEUP
     };
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
         ioctl(fd, UI_SET_KEYBIT, keys[i]);
@@ -147,7 +151,7 @@ static int init_uinput(void) {
 
     struct uinput_user_dev uidev;
     memset(&uidev, 0, sizeof(uidev));
-    snprintf(uidev.name, UINPUT_MAX_NAME_SIZE, "Solstice Pod HDMI-CEC Remote");
+    snprintf(uidev.name, UINPUT_MAX_NAME_SIZE, "OpenPod HDMI-CEC Remote");
     uidev.id.bustype = BUS_VIRTUAL;
     uidev.id.vendor  = 0x18d1;
     uidev.id.product = 0x8096;
@@ -167,16 +171,35 @@ static void emit_key(int code, int value) {
     ev.type = EV_KEY;
     ev.code = (uint16_t)code;
     ev.value = value;
-    (void)write(g_uinput_fd, &ev, sizeof(ev));
+    if (write(g_uinput_fd, &ev, sizeof(ev)) < 0) return;
     memset(&ev, 0, sizeof(ev));
     ev.type = EV_SYN;
     ev.code = SYN_REPORT;
     ev.value = 0;
-    (void)write(g_uinput_fd, &ev, sizeof(ev));
+    if (write(g_uinput_fd, &ev, sizeof(ev)) < 0) return;
+}
+
+static void tap_key(int code) {
+    emit_key(code, 1);
+    usleep(30000);
+    emit_key(code, 0);
+}
+
+static void wake_if_standby(void) {
+    if (g_standby) {
+        g_standby = 0;
+        tap_key(KEY_WAKEUP);
+    }
 }
 
 static void handle_msg(const struct cec_msg *rx) {
     switch (rx->opcode) {
+        case 0x36: /* Standby from TV */
+            if (!g_standby) {
+                g_standby = 1;
+                tap_key(KEY_SLEEP);
+            }
+            break;
         case 0x83: /* Give Physical Address */
             send_report_pa();
             break;
@@ -184,8 +207,8 @@ static void handle_msg(const struct cec_msg *rx) {
             send_osd_name(rx->sender_id);
             break;
         case 0x8F: { /* Give Device Power Status */
-            uint8_t on = 0x00;
-            cec_send(rx->sender_id, 0x90, &on, 1);
+            uint8_t st = g_standby ? 0x01 : 0x00; /* 0x00=On, 0x01=Standby */
+            cec_send(rx->sender_id, 0x90, &st, 1);
             break;
         }
         case 0x9F: { /* Get CEC Version */
@@ -200,19 +223,22 @@ static void handle_msg(const struct cec_msg *rx) {
         }
         case 0x85: /* Request Active Source - do not steal TV input when user switches away */
             break;
-        case 0x86: { /* Set Stream Path - reply Active Source ONLY when TV selects OUR HDMI port */
+        case 0x86: { /* Set Stream Path - wake and reply Active Source ONLY when TV selects OUR HDMI port */
             if (rx->frame_size >= 4) {
                 uint16_t target_pa = (uint16_t)((rx->operand[0] << 8) | rx->operand[1]);
                 if (target_pa == read_physical_addr()) {
+                    wake_if_standby();
+                    cec_send(0x00, 0x04, NULL, 0); /* Image View On */
                     send_active_source();
                 }
             }
             break;
         }
-        case 0x70: { /* Routing Change - reply Active Source ONLY when TV routes TO our HDMI port */
+        case 0x70: { /* Routing Change - wake and reply Active Source ONLY when TV routes TO our HDMI port */
             if (rx->frame_size >= 6) {
                 uint16_t new_pa = (uint16_t)((rx->operand[2] << 8) | rx->operand[3]);
                 if (new_pa == read_physical_addr()) {
+                    wake_if_standby();
                     send_active_source();
                 }
             }
@@ -221,7 +247,18 @@ static void handle_msg(const struct cec_msg *rx) {
         case 0x44: { /* User Control Pressed */
             if (rx->frame_size >= 3) {
                 int key = map_cec_key(rx->operand[0]);
-                if (key >= 0) {
+                if (key == KEY_SLEEP) {
+                    if (!g_standby) {
+                        g_standby = 1;
+                        emit_key(KEY_SLEEP, 1);
+                        g_last_key = KEY_SLEEP;
+                    }
+                } else if (key == KEY_WAKEUP) {
+                    g_standby = 0;
+                    emit_key(KEY_WAKEUP, 1);
+                    g_last_key = KEY_WAKEUP;
+                } else if (key >= 0) {
+                    wake_if_standby();
                     emit_key(key, 1);
                     g_last_key = key;
                 }
