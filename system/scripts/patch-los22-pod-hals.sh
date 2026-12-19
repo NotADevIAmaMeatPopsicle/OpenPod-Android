@@ -402,6 +402,100 @@ XMLEOF
 chmod 0644 "$SDIR/etc/permissions/android.software.leanback.xml"
 echo "Installed Android TV Leanback feature permissions into $SDIR/etc/permissions/android.software.leanback.xml"
 
+# 13. Add 5.1/7.1 PCM + AC3/E-AC3/DTS/TrueHD HDMI bitstream passthrough profiles to audio_policy_configuration.xml
+if [ -f "$VDIR/etc/audio_policy_configuration.xml" ]; then
+  python3 - "$VDIR/etc/audio_policy_configuration.xml" <<'PYEOF'
+import sys, xml.etree.ElementTree as ET
+
+path = sys.argv[1]
+txt = open(path, "r", encoding="utf-8", errors="ignore").read()
+
+passthrough_mixport = """                <mixPort name="hdmi_passthrough" role="source"
+                         flags="AUDIO_OUTPUT_FLAG_DIRECT|AUDIO_OUTPUT_FLAG_IEC958_NONAUDIO">
+                    <profile name="" format="AUDIO_FORMAT_AC3"
+                             samplingRates="32000,44100,48000"
+                             channelMasks="AUDIO_CHANNEL_OUT_STEREO,AUDIO_CHANNEL_OUT_5POINT1"/>
+                    <profile name="" format="AUDIO_FORMAT_E_AC3"
+                             samplingRates="32000,44100,48000,192000"
+                             channelMasks="AUDIO_CHANNEL_OUT_STEREO,AUDIO_CHANNEL_OUT_5POINT1,AUDIO_CHANNEL_OUT_7POINT1"/>
+                    <profile name="" format="AUDIO_FORMAT_E_AC3_JOC"
+                             samplingRates="48000"
+                             channelMasks="AUDIO_CHANNEL_OUT_5POINT1,AUDIO_CHANNEL_OUT_7POINT1"/>
+                    <profile name="" format="AUDIO_FORMAT_DTS"
+                             samplingRates="32000,44100,48000"
+                             channelMasks="AUDIO_CHANNEL_OUT_STEREO,AUDIO_CHANNEL_OUT_5POINT1"/>
+                    <profile name="" format="AUDIO_FORMAT_DTS_HD"
+                             samplingRates="44100,48000,88200,96000,176400,192000"
+                             channelMasks="AUDIO_CHANNEL_OUT_STEREO,AUDIO_CHANNEL_OUT_5POINT1,AUDIO_CHANNEL_OUT_7POINT1"/>
+                    <profile name="" format="AUDIO_FORMAT_DOLBY_TRUEHD"
+                             samplingRates="48000,96000,192000"
+                             channelMasks="AUDIO_CHANNEL_OUT_5POINT1,AUDIO_CHANNEL_OUT_7POINT1"/>
+                    <profile name="" format="AUDIO_FORMAT_IEC61937"
+                             samplingRates="32000,44100,48000,88200,96000,176400,192000"
+                             channelMasks="AUDIO_CHANNEL_OUT_STEREO,AUDIO_CHANNEL_OUT_5POINT1,AUDIO_CHANNEL_OUT_7POINT1"/>
+                </mixPort>
+"""
+
+if 'name="hdmi_passthrough"' not in txt and '</mixPorts>' in txt:
+    txt = txt.replace('            </mixPorts>', passthrough_mixport + '            </mixPorts>', 1)
+
+hdmi_dev_old = """                <devicePort tagName="HDMI" type="AUDIO_DEVICE_OUT_AUX_DIGITAL" role="sink">
+                    <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                             samplingRates="8000,11025,16000,22050,32000,44100,48000,64000,88200,96000,128000,176400,192000" channelMasks="dynamic"/>
+                </devicePort>"""
+
+hdmi_dev_new = """                <devicePort tagName="HDMI" type="AUDIO_DEVICE_OUT_AUX_DIGITAL" role="sink">
+                    <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                             samplingRates="32000,44100,48000,88200,96000,176400,192000"
+                             channelMasks="AUDIO_CHANNEL_OUT_STEREO,AUDIO_CHANNEL_OUT_5POINT1,AUDIO_CHANNEL_OUT_7POINT1"/>
+                    <profile name="" format="AUDIO_FORMAT_AC3"
+                             samplingRates="32000,44100,48000"
+                             channelMasks="AUDIO_CHANNEL_OUT_STEREO,AUDIO_CHANNEL_OUT_5POINT1"/>
+                    <profile name="" format="AUDIO_FORMAT_E_AC3"
+                             samplingRates="32000,44100,48000,192000"
+                             channelMasks="AUDIO_CHANNEL_OUT_STEREO,AUDIO_CHANNEL_OUT_5POINT1,AUDIO_CHANNEL_OUT_7POINT1"/>
+                    <profile name="" format="AUDIO_FORMAT_E_AC3_JOC"
+                             samplingRates="48000"
+                             channelMasks="AUDIO_CHANNEL_OUT_5POINT1,AUDIO_CHANNEL_OUT_7POINT1"/>
+                    <profile name="" format="AUDIO_FORMAT_DTS"
+                             samplingRates="32000,44100,48000"
+                             channelMasks="AUDIO_CHANNEL_OUT_STEREO,AUDIO_CHANNEL_OUT_5POINT1"/>
+                    <profile name="" format="AUDIO_FORMAT_DTS_HD"
+                             samplingRates="44100,48000,88200,96000,176400,192000"
+                             channelMasks="AUDIO_CHANNEL_OUT_STEREO,AUDIO_CHANNEL_OUT_5POINT1,AUDIO_CHANNEL_OUT_7POINT1"/>
+                    <profile name="" format="AUDIO_FORMAT_DOLBY_TRUEHD"
+                             samplingRates="48000,96000,192000"
+                             channelMasks="AUDIO_CHANNEL_OUT_5POINT1,AUDIO_CHANNEL_OUT_7POINT1"/>
+                    <profile name="" format="AUDIO_FORMAT_IEC61937"
+                             samplingRates="32000,44100,48000,88200,96000,176400,192000"
+                             channelMasks="AUDIO_CHANNEL_OUT_STEREO,AUDIO_CHANNEL_OUT_5POINT1,AUDIO_CHANNEL_OUT_7POINT1"/>
+                </devicePort>"""
+
+if hdmi_dev_old in txt:
+    txt = txt.replace(hdmi_dev_old, hdmi_dev_new, 1)
+
+if 'sink="HDMI"' in txt and 'hdmi_passthrough' not in txt.split('sink="HDMI"')[1].split('/>')[0]:
+    txt = txt.replace(
+        '<route type="mix" sink="HDMI"\n                       sources="primary output,deep_buffer,direct_pcm,compressed_offload,dual_audio"/>',
+        '<route type="mix" sink="HDMI"\n                       sources="primary output,deep_buffer,direct_pcm,compressed_offload,hdmi_passthrough,dual_audio"/>',
+        1,
+    )
+
+ET.fromstring(txt)
+with open(path, "w", encoding="utf-8", newline="\n") as f:
+    f.write(txt)
+print("Patched HDMI 5.1/7.1 PCM + AC3/E-AC3/DTS/TrueHD passthrough in", path)
+PYEOF
+fi
+
+# 14. Install TV-friendly Xbox Bluetooth controller keylayouts
+if [ -d "$REPO_ROOT/system/keylayout" ]; then
+  mkdir -p "$VDIR/usr/keylayout"
+  cp -f "$REPO_ROOT/system/keylayout/"*.kl "$VDIR/usr/keylayout/"
+  chmod 0644 "$VDIR/usr/keylayout/"*.kl
+  echo "Installed OpenPod TV Xbox keylayouts into $VDIR/usr/keylayout/"
+fi
+
 sync
 umount "$MNT"
 e2fsck -fy "$IMG" || true
