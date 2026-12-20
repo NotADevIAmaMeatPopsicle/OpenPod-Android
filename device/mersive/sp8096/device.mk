@@ -32,7 +32,10 @@ PRODUCT_COPY_FILES += \
     device/mersive/sp8096/../../../system/scripts/pod-eth-mac.sh:$(TARGET_COPY_OUT_VENDOR)/bin/pod-eth-mac.sh \
     device/mersive/sp8096/../../../system/scripts/pod-hdmi-hotplug.sh:$(TARGET_COPY_OUT_VENDOR)/bin/pod-hdmi-hotplug.sh \
     device/mersive/sp8096/../../../system/keylayout/Vendor_045e_Product_0b13.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Vendor_045e_Product_0b13.kl \
-    device/mersive/sp8096/../../../system/keylayout/Vendor_045e_Product_02e0.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Vendor_045e_Product_02e0.kl
+    device/mersive/sp8096/../../../system/keylayout/Vendor_045e_Product_02e0.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Vendor_045e_Product_02e0.kl \
+    device/mersive/sp8096/../../../system/keylayout/Vendor_045e_Product_02e3.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Vendor_045e_Product_02e3.kl \
+    device/mersive/sp8096/../../../system/keylayout/Vendor_045e_Product_0b05.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Vendor_045e_Product_0b05.kl \
+    device/mersive/sp8096/../../../system/keylayout/Vendor_045e_Product_0b22.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Vendor_045e_Product_0b22.kl
 
 # TV properties (320 dpi 1080p UI, no RIL, OpenPod BT name, ADB key auth)
 PRODUCT_PROPERTY_OVERRIDES += \
