@@ -4,7 +4,17 @@ All notable changes to **OpenPod Android** (`SP8096` / Mersive Solstice Pod Gen3
 
 ## [Unreleased]
 
+### Added
+- **Factory Ethernet MAC Provisioning (`system/scripts/pod-eth-mac.sh`, `system/init/init.pod.wifi.rc`, `system/scripts/patch-los22-pod-hals.sh`):** Read-only first-boot script that reads and validates each Pod's factory Ethernet MAC from `/persist/eth.txt` and applies it to `eth0` (`atl1c`) before DHCP runs, preventing MAC collisions on multi-Pod LANs (verified live after cold reboot).
+- **ADB over Ethernet Toggle (`system/init/init.pod.wifi.rc`):** Tied `service.adb.tcp.port=5555` directly to the USB-debugging toggle (`persist.sys.usb.config`) so ADB over Ethernet works automatically without Wi-Fi (verified live after cold reboot).
+- **5.1/7.1 PCM & Bitstream HDMI Audio (`system/scripts/patch-los22-pod-hals.sh`):** Added `hdmi_passthrough` (`AUDIO_OUTPUT_FLAG_DIRECT|AUDIO_OUTPUT_FLAG_IEC958_NONAUDIO`) and explicit 5.1/7.1 PCM, `AC3`, `E-AC3`, `E-AC3-JOC`, `DTS`, `DTS-HD`, `DOLBY_TRUEHD`, and `IEC61937` profiles to `audio_policy_configuration.xml` while preserving 2-ch stereo fallback (fixes `HDMI` showing `Profiles (0)`; verified live in `dumpsys media.audio_policy`).
+- **Xbox Bluetooth TV Keylayouts (`system/keylayout/Vendor_045e_Product_0b13.kl`, `Vendor_045e_Product_02e0.kl`):** Added missing Xbox Series X|S Bluetooth keylayout (`0b13`) and Xbox One S Bluetooth override (`02e0`) mapping the Xbox Guide button to `HOME` while preserving standard gamepad controls.
+- **HDR10 EDID Kernel Patch & Probe (`kernel/patches/0029-mdss-hdmi-edid-enable-hdr10.patch`, `system/scripts/probe-hdr10.sh`):** Removed LG's `#define LGE_TEMP_PATCH_FOR_4K_OUT_FORMAT_TO_RGB` in `mdss_hdmi_edid.c` that compiled out `HDR_STATIC_METADATA_DATA_BLOCK`, `COLORIMETRY_DATA_BLOCK` (BT.2020), and `Y420` EDID parsing, plus added a read-only `fb1` HDR10 hardware probe script.
+- **Phase 0 Native Android TV Device Tree Scaffold (`device/mersive/sp8096/`):** Added starter LineageOS 22.2 Android TV product target (`atv_base.mk`, `common_full_tv.mk`, `OpenPod SP8096`, `UI_MODE_TYPE_TELEVISION = 4`, no telephony, no battery) wiring OpenPod's init, power, thermal, MAC, and keylayout configs.
+
 ### Changed
+- **Android TV Leanback Permissions & OpenPod Branding (`system/scripts/patch-los22-pod-hals.sh`):** Baked `/system/etc/permissions/android.software.leanback.xml` (`android.software.leanback` + `android.hardware.type.television`) so unified streaming apps render 10-foot TV UI, and updated `bluetooth.device.default_name` to `OpenPod SP8096`.
+- **HDMI-CEC Standby, Wake & OpenPod OSD (`system/cec/pod-cec-daemon.c`):** Added TV `Standby` (`0x36` -> `KEY_SLEEP`), `Set Stream Path`/`Routing Change` wake (`KEY_WAKEUP` + `Image View On`), real On/Standby power-status reporting (`0x8F`), CEC power keys (`0x6C`/`0x6D`), and `"OpenPod"` OSD branding (verified running on `fb1/cec` after cold reboot).
 - **Unified OpenPod suite branding:** Renamed repository branding to **OpenPod Android** and updated cross-project links across docs to **OpenPod Hub**, **OpenPod Linux**, **OpenPod Conference**, and **OpenPod Patcher**.
 
 ### Fixed
