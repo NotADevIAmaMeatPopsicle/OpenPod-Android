@@ -47,7 +47,6 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.hdmi.wake_on_hotplug=true \
     ro.hdmi.set_menu_language=false \
     persist.sys.hdmi.keep_awake=false \
-    bluetooth.device.default_name=OpenPod\ SP8096 \
     qcom.bluetooth.soc=rome \
     persist.vendor.qcom.bluetooth.soc=rome \
     vendor.qcom.bluetooth.soc=rome \

@@ -1,0 +1,2 @@
+# Properties with spaces must live in vendor.prop (Make splits PRODUCT_PROPERTY_OVERRIDES on spaces)
+bluetooth.device.default_name=OpenPod SP8096
