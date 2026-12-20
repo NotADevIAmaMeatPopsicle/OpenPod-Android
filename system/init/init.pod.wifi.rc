@@ -100,3 +100,15 @@ on property:persist.sys.usb.config=none
 on property:persist.sys.usb.config=mtp
     setprop service.adb.tcp.port -1
     restart adbd
+
+# HDMI output mode. Default (unset or 0) = automatic: the display HAL picks the highest
+# resolution at >= 50 Hz from the sink's EDID. Override with an EDID mode code (e.g. 16 =
+# 1080p60, 97 = 2160p60) in persist.vendor.openpod.hdmi_mode; a mode the connected TV does
+# not offer falls back to automatic. Applied before the display HAL starts and, when changed
+# at runtime, with a synthetic hot-plug.
+on post-fs-data
+    setprop vendor.display.hdmi_cfg_idx ${persist.vendor.openpod.hdmi_mode:-0}
+
+on property:sys.boot_completed=1 && property:persist.vendor.openpod.hdmi_mode=*
+    setprop vendor.display.hdmi_cfg_idx ${persist.vendor.openpod.hdmi_mode}
+    exec_background u:r:shell:s0 root root -- /system/bin/sh -c "echo 0 > /sys/class/graphics/fb1/hot_plug; sleep 2; echo 1 > /sys/class/graphics/fb1/hot_plug"
