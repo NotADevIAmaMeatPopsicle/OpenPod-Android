@@ -17,6 +17,8 @@ BOARD_KERNEL_OFFSET := 0x00008000
 BOARD_RAMDISK_OFFSET := 0x01000000
 BOARD_TAGS_OFFSET := 0x00000100
 BOARD_KERNEL_IMAGE_NAME := Image.gz-dtb
+# Inline kernel UAPI headers (avoids SKIP_ROI_SIZE errors in mdss_mdp_overlay.c)
+TARGET_KERNEL_CONFIG += vendor/lge/lge_alice_common.config vendor/lge/h850.config
 
 # Display & HDR10 (enables SDM HWC getHdrCapabilities() from verified fb1/hdr_data)
 TARGET_USES_COLOR_METADATA := true
@@ -38,6 +40,9 @@ BOARD_HOSTAPD_DRIVER := NL80211
 BOARD_WPA_SUPPLICANT_DRIVER := NL80211
 BOARD_HAVE_BLUETOOTH_QCOM := true
 QCOM_BT_USE_BTNV := true
+
+# Vendor properties (kept in a .prop file so spaces in values are preserved)
+TARGET_VENDOR_PROP += device/mersive/sp8096/vendor.prop
 
 # No cellular radio / telephony
 BOARD_PROVIDES_LIBRIL := false
