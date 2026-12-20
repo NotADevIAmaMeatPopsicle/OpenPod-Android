@@ -436,6 +436,16 @@ passthrough_mixport = """                <mixPort name="hdmi_passthrough" role="
                 </mixPort>
 """
 
+multichannel_mixport = """                <mixPort name="hdmi_multichannel" role="source">
+                    <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                             samplingRates="dynamic"
+                             channelMasks="dynamic"/>
+                </mixPort>
+"""
+
+if 'name="hdmi_multichannel"' not in txt and '</mixPorts>' in txt:
+    txt = txt.replace('            </mixPorts>', multichannel_mixport + '            </mixPorts>', 1)
+
 if 'name="hdmi_passthrough"' not in txt and '</mixPorts>' in txt:
     txt = txt.replace('            </mixPorts>', passthrough_mixport + '            </mixPorts>', 1)
 
@@ -477,7 +487,13 @@ if hdmi_dev_old in txt:
 if 'sink="HDMI"' in txt and 'hdmi_passthrough' not in txt.split('sink="HDMI"')[1].split('/>')[0]:
     txt = txt.replace(
         '<route type="mix" sink="HDMI"\n                       sources="primary output,deep_buffer,direct_pcm,compressed_offload,dual_audio"/>',
-        '<route type="mix" sink="HDMI"\n                       sources="primary output,deep_buffer,direct_pcm,compressed_offload,hdmi_passthrough,dual_audio"/>',
+        '<route type="mix" sink="HDMI"\n                       sources="primary output,deep_buffer,direct_pcm,compressed_offload,hdmi_multichannel,hdmi_passthrough,dual_audio"/>',
+        1,
+    )
+elif 'sink="HDMI"' in txt and 'hdmi_multichannel' not in txt.split('sink="HDMI"')[1].split('/>')[0]:
+    txt = txt.replace(
+        'sources="primary output,deep_buffer,direct_pcm,compressed_offload,hdmi_passthrough,dual_audio"',
+        'sources="primary output,deep_buffer,direct_pcm,compressed_offload,hdmi_multichannel,hdmi_passthrough,dual_audio"',
         1,
     )
 

@@ -1,0 +1,63 @@
+diff --git a/hal/audio_hw.c b/hal/audio_hw.c
+index 902daaf..a8a1ceb 100644
+--- a/hal/audio_hw.c
++++ b/hal/audio_hw.c
+@@ -1689,10 +1689,14 @@ static int read_hdmi_sink_caps(struct stream_out *out)
+         out->supported_channel_masks[i++] = AUDIO_CHANNEL_OUT_QUAD;
+         out->supported_channel_masks[i++] = AUDIO_CHANNEL_OUT_SURROUND;
+         out->supported_channel_masks[i++] = AUDIO_CHANNEL_OUT_2POINT1;
++        /* fall through: every HDMI sink can take stereo */
++    case 2:
++        ALOGV("%s: HDMI supports stereo", __func__);
++        out->supported_channel_masks[i++] = AUDIO_CHANNEL_OUT_STEREO;
+         break;
+     default:
+-        ALOGE("invalid/nonstandard channal count[%d]",channels);
+-        ret = -ENOSYS;
++        ALOGE("invalid/nonstandard channal count[%d], assuming stereo", channels);
++        out->supported_channel_masks[i++] = AUDIO_CHANNEL_OUT_STEREO;
+         break;
+     }
+ 
+@@ -6259,11 +6263,39 @@ int adev_open_output_stream(struct audio_hw_device *dev,
+         }
+ #endif
+     } else if (audio_is_linear_pcm(out->format) &&
+-        out->flags == AUDIO_OUTPUT_FLAG_NONE && is_usb_dev) {
++        out->flags == AUDIO_OUTPUT_FLAG_NONE && direct_dev) {
++        if (is_hdmi) {
++            /* Pod: EDID-driven multichannel HDMI mixer output.
++             * Fill in defaults for dynamic-profile probes, and never open more
++             * channels than the sink's EDID allows (plain TVs stay stereo). */
++            int max_ch = platform_edid_get_max_channels(adev->platform);
++            /* Mixer output: advertise 48 kHz only (universal for HDMI LPCM). Letting the
++             * policy pick the EDID maximum (e.g. 192 kHz) just resamples every track up
++             * and burns CPU. Direct/passthrough paths keep the full EDID rate list. */
++            if (platform_is_edid_supported_sample_rate(adev->platform, 48000)) {
++                memset(out->supported_sample_rates, 0, sizeof(out->supported_sample_rates));
++                out->supported_sample_rates[0] = 48000;
++            }
++            if (config->sample_rate == 0)
++                config->sample_rate = DEFAULT_OUTPUT_SAMPLING_RATE;
++            if (config->format == AUDIO_FORMAT_DEFAULT)
++                config->format = AUDIO_FORMAT_PCM_16_BIT;
++            if (config->channel_mask == AUDIO_CHANNEL_NONE)
++                config->channel_mask = out->supported_channel_masks[0] ?
++                        out->supported_channel_masks[0] : AUDIO_CHANNEL_OUT_STEREO;
++            if ((int)audio_channel_count_from_out_mask(config->channel_mask) > max_ch) {
++                ALOGW("%s: HDMI sink allows %d ch, rejecting mask %#x",
++                      __func__, max_ch, config->channel_mask);
++                config->channel_mask = out->supported_channel_masks[0] ?
++                        out->supported_channel_masks[0] : AUDIO_CHANNEL_OUT_STEREO;
++                ret = -EINVAL;
++                goto error_open;
++            }
++        }
+         out->channel_mask = config->channel_mask;
+         out->sample_rate = config->sample_rate;
+         out->format = config->format;
+-        out->usecase = USECASE_AUDIO_PLAYBACK_HIFI;
++        out->usecase = is_hdmi ? USECASE_AUDIO_PLAYBACK_MULTI_CH : USECASE_AUDIO_PLAYBACK_HIFI;
+         // does this change?
+         out->config = is_hdmi ? pcm_config_hdmi_multi : pcm_config_hifi;
+         out->config.rate = config->sample_rate;
