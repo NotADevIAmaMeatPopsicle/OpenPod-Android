@@ -4,9 +4,15 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-# Resource overlays (UI_MODE_TYPE_TELEVISION, no telephony, no battery)
+# Resource overlays (UI_MODE_TYPE_TELEVISION, no telephony, no battery, TvSettings surround/CEC/BT setup)
 DEVICE_PACKAGE_OVERLAYS += \
     $(LOCAL_PATH)/overlay
+
+# Native Android TV HDMI-CEC HAL (fb1/cec -> HdmiControlService: One-Touch Play, Standby, AVR volume)
+PRODUCT_PACKAGES += \
+    android.hardware.tv.cec@1.0-service.sp8096 \
+    TvSettings \
+    TvSystemUI
 
 # Android TV / Leanback permissions
 PRODUCT_COPY_FILES += \
@@ -35,6 +41,8 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.config.media_vol_default=15 \
     ro.adb.secure=1 \
     ro.hdmi.device_type=4 \
+    ro.hdmi.wake_on_hotplug=true \
+    ro.hdmi.set_menu_language=false \
     persist.sys.hdmi.keep_awake=false \
     bluetooth.device.default_name=OpenPod\ SP8096 \
     qcom.bluetooth.soc=rome \
