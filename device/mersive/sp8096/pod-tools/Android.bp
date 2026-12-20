@@ -1,0 +1,16 @@
+// Optional SP8096 userspace helper: Xbox Bluetooth controller -> Android TV remote + mouse
+cc_binary {
+    name: "pod-xbox-remote",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: ["pod-xbox-remote.c"],
+    shared_libs: ["libm"],
+    cflags: [
+        "-Wall",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-Wno-unused-function",
+        "-Wno-sign-compare",
+        "-Wno-error",
+    ],
+}
