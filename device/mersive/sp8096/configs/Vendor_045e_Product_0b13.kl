@@ -1,0 +1,38 @@
+# OpenPod Android TV keylayout for Xbox Series X|S Wireless Controller (Bluetooth, 045e:0b13)
+# Preserves full standard gamepad mapping while mapping the Xbox Guide button to HOME for 10-foot TV navigation.
+
+key 304   BUTTON_A
+key 305   BUTTON_B
+key 307   BUTTON_X
+key 308   BUTTON_Y
+key 310   BUTTON_L1
+key 311   BUTTON_R1
+
+key 317   BUTTON_THUMBL
+key 318   BUTTON_THUMBR
+
+# Left and right sticks
+axis 0x00 X flat 4096
+axis 0x01 Y flat 4096
+axis 0x03 Z flat 4096
+axis 0x04 RZ flat 4096
+
+# Triggers
+axis 0x02 LTRIGGER
+axis 0x05 RTRIGGER
+
+# D-pad
+axis 0x10 HAT_X
+axis 0x11 HAT_Y
+
+# View (back/select) and Menu (start)
+key 158   BACK
+key 314   BUTTON_SELECT
+key 315   BUTTON_START
+
+# Xbox Guide button -> Android TV Home
+key 172   HOME
+key 316   HOME
+
+# Share button
+key 167   MEDIA_RECORD

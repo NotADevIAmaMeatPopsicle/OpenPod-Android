@@ -1,0 +1,108 @@
+// OpenPod SP8096 init scripts and configs.
+// Pod versions of msm8996-common files carry a ".sp8096" module name and the
+// stock filename; tools/gen-hardware-mk.py drops the msm8996-common originals.
+
+sh_binary {
+    name: "init.radio.sh",
+    src: "bin/init.radio.sh",
+    vendor: true,
+}
+
+// msm8996-common init.qcom.rc + OpenPod (sensors/qcamerasvr/loc_launcher disabled)
+// + batteryless eMMC writeback (dirty_ratio 15/5, expire 3000, writeback 500)
+prebuilt_etc {
+    name: "init.qcom.rc.sp8096",
+    src: "etc/init.qcom.rc",
+    filename: "init.qcom.rc",
+    sub_dir: "init/hw",
+    vendor: true,
+    required: [
+        "init.power.sh.sp8096",
+        "init.qcom.graphics.sh",
+    ],
+}
+
+// msm8996-common init.target.rc minus LG persist-lg/sns/mpt restorecon, vendor.sensor-sh disabled
+prebuilt_etc {
+    name: "init.target.rc.sp8096",
+    src: "etc/init.target.rc",
+    filename: "init.target.rc",
+    sub_dir: "init/hw",
+    vendor: true,
+}
+
+// msm8996-common ueventd.qcom.rc + FRP block (system 0660) + /dev/btpower
+prebuilt_etc {
+    name: "ueventd.rc.sp8096",
+    src: "etc/ueventd.rc",
+    filename: "ueventd.rc",
+    vendor: true,
+}
+
+// Pod bring-up: printk, HDMI OUT1 GPIO, BT power, ath10k Wi-Fi load, CEC/hotplug/Xbox services
+prebuilt_etc {
+    name: "init.pod.wifi.rc",
+    src: "etc/init.pod.wifi.rc",
+    sub_dir: "init",
+    vendor: true,
+}
+
+// SP8096 TV performance profile (wall/PoE+ powered, heatsink)
+sh_binary {
+    name: "init.power.sh.sp8096",
+    src: "bin/init.power.sh",
+    filename: "init.power.sh",
+    vendor: true,
+}
+
+// Restores the factory eth0 MAC from /persist/eth.txt (AR8151 has no EEPROM)
+sh_binary {
+    name: "pod-eth-mac.sh",
+    src: "bin/pod-eth-mac.sh",
+    vendor: true,
+}
+
+// Quiet HDMI hot-plug watcher (switch/hdmi/state, no DEV_DBG spam)
+sh_binary {
+    name: "pod-hdmi-hotplug.sh",
+    src: "bin/pod-hdmi-hotplug.sh",
+    vendor: true,
+}
+
+// Unchanged copies of the remaining LineageOS msm8996-common rootdir files. The LG
+// rootdir/Android.mk is no longer parsed (its Make install rules silently overrode the
+// Pod versions above), so sp8096 defines every init file itself.
+
+sh_binary {
+    name: "init.qcom.sh",
+    src: "bin/init.qcom.sh",
+    vendor: true,
+    required: ["init.radio.sh"],
+}
+
+sh_binary {
+    name: "init.qcom.sensors.sh",
+    src: "bin/init.qcom.sensors.sh",
+    vendor: true,
+}
+
+sh_binary {
+    name: "init.qcom.graphics.sh",
+    src: "bin/init.qcom.graphics.sh",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "init.qcom.usb.rc",
+    src: "etc/init.qcom.usb.rc",
+    sub_dir: "init/hw",
+    vendor: true,
+}
+
+// Pod eMMC fstab (7464900.sdhci), replaces the G5 UFS one
+prebuilt_etc {
+    name: "fstab.qcom",
+    src: "etc/fstab.qcom",
+    vendor: true,
+}
+

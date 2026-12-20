@@ -1,0 +1,5 @@
+# Native HDMI-CEC HAL on mdss_hdmi_cec sysfs (fb1/cec/*, fb1/pa) and the HDMI switch state
+allow hal_tv_cec_default sysfs_graphics:dir search;
+allow hal_tv_cec_default sysfs_graphics:file rw_file_perms;
+allow hal_tv_cec_default sysfs_switch:dir search;
+allow hal_tv_cec_default sysfs_switch:file r_file_perms;

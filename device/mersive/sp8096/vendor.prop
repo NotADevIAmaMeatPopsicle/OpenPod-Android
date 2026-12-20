@@ -1,2 +1,3 @@
-# Properties with spaces must live in vendor.prop (Make splits PRODUCT_PROPERTY_OVERRIDES on spaces)
+# OpenPod SP8096 vendor properties with spaces in their values
 bluetooth.device.default_name=OpenPod SP8096
+vendor.usb.product_string=OpenPod SP8096
