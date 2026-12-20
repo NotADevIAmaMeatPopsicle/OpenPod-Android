@@ -1,0 +1,109 @@
+on early-init
+    write /sys/module/printk/parameters/ignore_loglevel N
+    write /proc/sys/kernel/printk "3 4 1 3"
+
+on post-fs
+    exec u:r:shell:s0 root root -- /system/bin/sh /vendor/bin/pod-eth-mac.sh
+
+on boot
+    write /sys/module/printk/parameters/ignore_loglevel N
+    write /proc/sys/kernel/printk "3 4 1 3"
+    write /sys/bus/platform/drivers/battery_current_limit/unbind soc:qcom,bcl
+
+    # Enable MER6641 HDMI OUT1 (4K native hdmi_tx / fb1) via TLMM GPIO 127
+    write /sys/class/gpio/export 127
+    write /sys/class/gpio/gpio127/direction out
+    write /sys/class/gpio/gpio127/value 1
+
+    write /sys/bus/msm_subsys/devices/subsys0/restart_level related
+    write /sys/bus/msm_subsys/devices/subsys1/restart_level related
+    write /sys/bus/msm_subsys/devices/subsys2/restart_level related
+    write /sys/bus/msm_subsys/devices/subsys3/restart_level related
+    write /sys/bus/msm_subsys/devices/subsys4/restart_level related
+    write /sys/bus/msm_subsys/devices/subsys5/restart_level related
+
+    # Load Qualcomm QCA6174A Bluetooth power/rfkill driver before HAL starts
+    insmod /vendor/lib/modules/bluetooth-power.ko
+    chown bluetooth bluetooth /dev/btpower
+    chmod 0660 /dev/btpower
+    chown bluetooth net_bt /dev/ttyHS0
+    chmod 0660 /dev/ttyHS0
+    chown bluetooth bluetooth /sys/module/bluetooth_power/parameters/power
+    chmod 0660 /sys/module/bluetooth_power/parameters/power
+    chown bluetooth net_bt /sys/class/rfkill/rfkill0/type
+    chown bluetooth net_bt /sys/class/rfkill/rfkill0/state
+    chown bluetooth net_bt /sys/class/rfkill/rfkill0/device/extldo
+    chmod 0660 /sys/class/rfkill/rfkill0/state
+    chmod 0660 /sys/class/rfkill/rfkill0/device/extldo
+    chown bluetooth net_bt /sys/class/rfkill/rfkill1/type
+    chown bluetooth net_bt /sys/class/rfkill/rfkill1/state
+    chown bluetooth net_bt /sys/class/rfkill/rfkill1/device/extldo
+    chmod 0660 /sys/class/rfkill/rfkill1/state
+    chmod 0660 /sys/class/rfkill/rfkill1/device/extldo
+
+service pod_hdmi_hotplug /system/bin/sh /vendor/bin/pod-hdmi-hotplug.sh
+    user root
+    group root
+    seclabel u:r:shell:s0
+    disabled
+
+# pod_cec (pod-cec-daemon) replaced by the native HDMI-CEC HAL (vendor.hdmi-cec-1-0)
+
+
+on property:sys.boot_completed=1
+    stop vendor.sensors
+    stop vendor.qcrild
+    stop vendor.qcrild2
+    stop vendor.qcrild3
+    stop loc_launcher
+    stop vendor.cnd
+    stop dpmQmiMgr
+    stop dpmd
+    stop traced
+    stop traced_probes
+    write /sys/devices/virtual/graphics/fb1/vendor_name "Mersive"
+    write /sys/devices/virtual/graphics/fb1/product_description "Solstice Pod"
+    write /sys/module/msm_performance/parameters/cpu_min_freq "0:0 1:0 2:0 3:0"
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq 307200
+    write /sys/devices/system/cpu/cpu2/cpufreq/scaling_min_freq 307200
+    start pod_hdmi_hotplug
+    exec_background u:r:shell:s0 root root -- /system/bin/sh -c "sleep 2; /system/bin/dumpsys battery set present 0; /system/bin/dumpsys battery set ac 1; /system/bin/dumpsys battery set status 5; /system/bin/dumpsys battery set level 100; /system/bin/dumpsys deviceidle disable; insmod /vendor/lib/modules/ccm.ko; insmod /vendor/lib/modules/mac80211.ko; insmod /vendor/lib/modules/ath.ko; insmod /vendor/lib/modules/ath10k_core.ko; insmod /vendor/lib/modules/ath10k_pci.ko irq_mode=2 reset_mode=1; insmod /vendor/lib/modules/wlan.ko; chown wifi:wifi /sys/module/wlan/parameters/fwpath; chmod 0666 /sys/module/wlan/parameters/fwpath; sleep 3; /system/bin/svc wifi enable"
+
+# ADB over Ethernet/TCP :5555 follows the USB-debugging toggle (no Wi-Fi needed).
+# From OpenPod-Android upstream (de0227a), PR 3.
+on property:sys.boot_completed=1 && property:persist.sys.usb.config=adb
+    setprop service.adb.tcp.port 5555
+    restart adbd
+
+on property:sys.boot_completed=1 && property:persist.sys.usb.config=mtp,adb
+    setprop service.adb.tcp.port 5555
+    restart adbd
+
+on property:persist.sys.usb.config=adb
+    setprop service.adb.tcp.port 5555
+    restart adbd
+
+on property:persist.sys.usb.config=mtp,adb
+    setprop service.adb.tcp.port 5555
+    restart adbd
+
+on property:persist.sys.usb.config=none
+    setprop service.adb.tcp.port -1
+    restart adbd
+
+on property:persist.sys.usb.config=mtp
+    setprop service.adb.tcp.port -1
+    restart adbd
+
+# HDMI output mode. Default (unset or 0) = automatic: the display HAL picks the highest
+# resolution at >= 50 Hz from the sink's EDID. Override with an EDID mode code (e.g. 16 =
+# 1080p60, 97 = 2160p60) in persist.vendor.openpod.hdmi_mode; a mode the connected TV does
+# not offer falls back to automatic. Applied before the display HAL starts and, when changed
+# at runtime, with a synthetic hot-plug.
+on post-fs-data
+    setprop vendor.display.hdmi_cfg_idx ${persist.vendor.openpod.hdmi_mode:-0}
+
+on property:sys.boot_completed=1 && property:persist.vendor.openpod.hdmi_mode=*
+    setprop vendor.display.hdmi_cfg_idx ${persist.vendor.openpod.hdmi_mode}
+    exec_background u:r:shell:s0 root root -- /system/bin/sh -c "echo 0 > /sys/class/graphics/fb1/hot_plug; sleep 2; echo 1 > /sys/class/graphics/fb1/hot_plug"
+

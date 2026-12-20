@@ -1,0 +1,4 @@
+# OpenPod SP8096: QCA6174A Bluetooth firmware partition, mounted at the root (see fstab.qcom)
+/bt_firmware(/.*)?                                  u:object_r:bt_firmware_file:s0
+# Native HDMI-CEC HAL (cec/)
+/(vendor|system/vendor)/bin/hw/android\.hardware\.tv\.cec@1\.0-service\.sp8096  u:object_r:hal_tv_cec_default_exec:s0

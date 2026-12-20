@@ -1,0 +1,33 @@
+# Xbox Elite Wireless Controller Series 2 (BLE, 045e:0b22) — Android TV Remote Layout
+# Right stick and triggers are intentionally unmapped so setting the controller down
+# on a couch never causes accidental scrolling or trigger input.
+
+# D-Pad
+axis 0x10 HAT_X
+axis 0x11 HAT_Y
+
+# Left stick navigation (firm deadzone to prevent menu drift)
+axis 0x00 X flat 8192
+axis 0x01 Y flat 8192
+
+# Face buttons
+key 304   DPAD_CENTER
+key 305   BACK
+key 307   MEDIA_PLAY_PAUSE
+key 308   GUIDE
+
+# Bumpers
+key 310   VOLUME_DOWN
+key 311   VOLUME_UP
+
+# Center buttons
+key 314   APP_SWITCH
+key 315   MENU
+key 316   HOME
+
+# Stick clicks
+key 317   VOLUME_MUTE
+key 318   SEARCH
+
+# Share / Record button (if emitted)
+key 167   SEARCH
