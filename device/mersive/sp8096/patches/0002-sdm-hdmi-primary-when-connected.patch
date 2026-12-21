@@ -1,0 +1,241 @@
+diff --git a/sdm/libs/core/fb/hw_info.cpp b/sdm/libs/core/fb/hw_info.cpp
+index 636acb9..a687124 100644
+--- a/sdm/libs/core/fb/hw_info.cpp
++++ b/sdm/libs/core/fb/hw_info.cpp
+@@ -25,7 +25,11 @@
+ #include <string.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <unistd.h>
++#include <errno.h>
+ #include <fcntl.h>
++#include <linux/fb.h>
++#include <sys/ioctl.h>
+ #include <sys/stat.h>
+ #include <sys/types.h>
+ #include <utils/constants.h>
+@@ -526,6 +530,87 @@ void HWInfo::PopulateSupportedFormatMap(const std::bitset<8> *format_supported,
+ }
+ 
+ DisplayError HWInfo::GetFirstDisplayInterfaceType(HWDisplayInterfaceInfo *hw_disp_info) {
++  char prop_val[kMaxStringLength] = {};
++  bool prefer_hdmi = true;
++  if (Debug::GetProperty("persist.vendor.openpod.hdmi_primary", prop_val) &&
++      prop_val[0] == '0') {
++    prefer_hdmi = false;
++  }
++
++  if (prefer_hdmi) {
++    // Prefer a connected HDMI (dtv panel) framebuffer as primary display so Android
++    // exposes its full EDID modes and HDR10 capabilities on Display 0. Fall back to
++    // fb0 when HDMI is disconnected at boot to avoid CreateNullDisplay()->abort().
++    for (int i = 0; i < 4; i++) {
++      string base_path = "/sys/devices/virtual/graphics/fb" + std::to_string(i);
++      Sys::fstream type_fs(base_path + "/msm_fb_type", fstream::in);
++      if (!type_fs.is_open()) continue;
++      string ftype;
++      if (!Sys::getline_(type_fs, ftype)) continue;
++      type_fs.close();
++      if (strncmp(ftype.c_str(), "dtv panel", strlen("dtv panel")) != 0) continue;
++
++      // HWPrimary::Init normally turns HPD on; do it here before sampling connected state.
++      string hpd_path = base_path + "/hpd";
++      string hpd_state;
++      {
++        Sys::fstream hpd_in(hpd_path, fstream::in);
++        if (hpd_in.is_open()) Sys::getline_(hpd_in, hpd_state);
++      }
++      if (hpd_state.empty() || hpd_state[0] != '1') {
++        Sys::fstream hpd_out(hpd_path, fstream::out);
++        if (hpd_out.is_open()) {
++          hpd_out << "1";
++          hpd_out.flush();
++        }
++      }
++
++      // Give HPD / EDID up to 1.5 s to settle when turning on from cold boot.
++      bool hdmi_conn = false;
++      for (int attempt = 0; attempt < 30; attempt++) {
++        string conn;
++        Sys::fstream sw_fs("/sys/class/switch/hdmi/state", fstream::in);
++        if (sw_fs.is_open() && Sys::getline_(sw_fs, conn) && !conn.empty()) {
++          hdmi_conn = (conn[0] == '1');
++        } else {
++          Sys::fstream c_fs(base_path + "/connected", fstream::in);
++          if (c_fs.is_open() && Sys::getline_(c_fs, conn) && !conn.empty()) {
++            hdmi_conn = (conn[0] == '1');
++          }
++        }
++        if (hdmi_conn) break;
++        usleep(50000);
++      }
++
++      if (hdmi_conn) {
++        // LK leaves mdata->handoff_pending set on fb0; if HWPrimary::Init() is skipped,
++        // mdss_mdp_overlay_start() rejects every fb1 commit with -EPERM. Unblank, pan, and
++        // powerdown fb0 once so mdss_mdp_splash_cleanup() runs and releases the handoff.
++        if (i != 0) {
++          int fb0_fd = open("/dev/graphics/fb0", O_RDWR);
++          if (fb0_fd >= 0) {
++            int r1 = ioctl(fb0_fd, FBIOBLANK, FB_BLANK_UNBLANK);
++            struct fb_var_screeninfo vinfo = {};
++            int r2 = ioctl(fb0_fd, FBIOGET_VSCREENINFO, &vinfo);
++            int r3 = (r2 == 0) ? ioctl(fb0_fd, FBIOPAN_DISPLAY, &vinfo) : -1;
++            int r4 = ioctl(fb0_fd, FBIOBLANK, FB_BLANK_POWERDOWN);
++            close(fb0_fd);
++            DLOGI("Released fb0 splash handoff before HDMI primary (fb%d): unblank=%d getvar=%d pan=%d blank=%d",
++                  i, r1, r2, r3, r4);
++          } else {
++            DLOGW("Failed to open /dev/graphics/fb0 to clear splash handoff: %s", strerror(errno));
++          }
++        }
++        hw_disp_info->type = kHDMI;
++        hw_disp_info->is_connected = true;
++        DLOGI("First display is connected HDMI (fb%d)", i);
++        return kErrorNone;
++      }
++      DLOGI("HDMI (fb%d) disconnected at boot; falling back to primary fb0", i);
++      break;
++    }
++  }
++
+   Sys::fstream fs("/sys/devices/virtual/graphics/fb0/msm_fb_type", fstream::in);
+   if (!fs.is_open()) {
+     return kErrorHardware;
+diff --git a/sdm/libs/hwc2/hwc_display_external.cpp b/sdm/libs/hwc2/hwc_display_external.cpp
+index 5b5f923..0536783 100644
+--- a/sdm/libs/hwc2/hwc_display_external.cpp
++++ b/sdm/libs/hwc2/hwc_display_external.cpp
+@@ -41,21 +41,21 @@ namespace sdm {
+ 
+ int HWCDisplayExternal::Create(CoreInterface *core_intf, HWCBufferAllocator *buffer_allocator,
+                                HWCCallbacks *callbacks, qService::QService *qservice,
+-                               HWCDisplay **hwc_display) {
+-  return Create(core_intf, buffer_allocator, callbacks, 0, 0, qservice, false, hwc_display);
++                               HWCDisplay **hwc_display, hwc2_display_t id) {
++  return Create(core_intf, buffer_allocator, callbacks, 0, 0, qservice, false, hwc_display, id);
+ }
+ 
+ int HWCDisplayExternal::Create(CoreInterface *core_intf, HWCBufferAllocator *buffer_allocator,
+                                HWCCallbacks *callbacks,
+                                uint32_t primary_width, uint32_t primary_height,
+                                qService::QService *qservice, bool use_primary_res,
+-                               HWCDisplay **hwc_display) {
++                               HWCDisplay **hwc_display, hwc2_display_t id) {
+   uint32_t external_width = 0;
+   uint32_t external_height = 0;
+   DisplayError error = kErrorNone;
+ 
+   HWCDisplay *hwc_display_external = new HWCDisplayExternal(core_intf, buffer_allocator, callbacks,
+-                                                            qservice);
++                                                            qservice, id);
+   int status = hwc_display_external->Init();
+   if (status) {
+     delete hwc_display_external;
+@@ -102,8 +102,9 @@ void HWCDisplayExternal::Destroy(HWCDisplay *hwc_display) {
+ HWCDisplayExternal::HWCDisplayExternal(CoreInterface *core_intf,
+                                        HWCBufferAllocator *buffer_allocator,
+                                        HWCCallbacks *callbacks,
+-                                       qService::QService *qservice)
+-    : HWCDisplay(core_intf, callbacks, kHDMI, HWC_DISPLAY_EXTERNAL, false, qservice,
++                                       qService::QService *qservice,
++                                       hwc2_display_t id)
++    : HWCDisplay(core_intf, callbacks, kHDMI, id, false, qservice,
+                  DISPLAY_CLASS_EXTERNAL, buffer_allocator) {
+ }
+ 
+diff --git a/sdm/libs/hwc2/hwc_display_external.h b/sdm/libs/hwc2/hwc_display_external.h
+index fbee6a3..7d27712 100644
+--- a/sdm/libs/hwc2/hwc_display_external.h
++++ b/sdm/libs/hwc2/hwc_display_external.h
+@@ -40,10 +40,10 @@ class HWCDisplayExternal : public HWCDisplay {
+   static int Create(CoreInterface *core_intf, HWCBufferAllocator *buffer_allocator,
+                     HWCCallbacks *callbacks, uint32_t primary_width,
+                     uint32_t primary_height, qService::QService *qservice, bool use_primary_res,
+-                    HWCDisplay **hwc_display);
++                    HWCDisplay **hwc_display, hwc2_display_t id = HWC_DISPLAY_EXTERNAL);
+   static int Create(CoreInterface *core_intf, HWCBufferAllocator *buffer_allocator,
+                     HWCCallbacks *callbacks, qService::QService *qservice,
+-                    HWCDisplay **hwc_display);
++                    HWCDisplay **hwc_display, hwc2_display_t id = HWC_DISPLAY_EXTERNAL);
+   static void Destroy(HWCDisplay *hwc_display);
+   virtual HWC2::Error Validate(uint32_t *out_num_types, uint32_t *out_num_requests);
+   virtual HWC2::Error Present(int32_t *out_retire_fence);
+@@ -52,7 +52,7 @@ class HWCDisplayExternal : public HWCDisplay {
+ 
+  private:
+   HWCDisplayExternal(CoreInterface *core_intf, HWCBufferAllocator *buffer_allocator,
+-                     HWCCallbacks *callbacks, qService::QService *qservice);
++                     HWCCallbacks *callbacks, qService::QService *qservice, hwc2_display_t id);
+   void ApplyScanAdjustment(hwc_rect_t *display_frame);
+   void GetUnderScanConfig();
+   static void GetDownscaleResolution(uint32_t primary_width, uint32_t primary_height,
+diff --git a/sdm/libs/hwc2/hwc_session.cpp b/sdm/libs/hwc2/hwc_session.cpp
+index 37952ec..246b523 100644
+--- a/sdm/libs/hwc2/hwc_session.cpp
++++ b/sdm/libs/hwc2/hwc_session.cpp
+@@ -174,13 +174,10 @@ int HWCSession::Init() {
+     return -EINVAL;
+   }
+ 
+-  g_hwc_uevent_.Register(this);
+-
+   // If HDMI display is primary display, defer display creation until hotplug event is received.
+   HWDisplayInterfaceInfo hw_disp_info = {};
+   error = core_intf_->GetFirstDisplayInterfaceType(&hw_disp_info);
+   if (error != kErrorNone) {
+-    g_hwc_uevent_.Register(nullptr);
+     CoreInterface::DestroyCore();
+     buffer_allocator_.Deinit();
+     DLOGE("Primary display type not recognized. Error = %d", error);
+@@ -208,12 +205,12 @@ int HWCSession::Init() {
+   }
+ 
+   if (status) {
+-    g_hwc_uevent_.Register(nullptr);
+     CoreInterface::DestroyCore();
+     buffer_allocator_.Deinit();
+     return status;
+   }
+ 
++  g_hwc_uevent_.Register(this);
+   is_composer_up_ = true;
+   return 0;
+ }
+@@ -529,7 +526,8 @@ int32_t HWCSession::PresentDisplay(hwc2_device_t *device, hwc2_display_t display
+   }
+ 
+   // Handle Pending external display connection
+-  if (hwc_session->external_pending_connect_ && (display == HWC_DISPLAY_PRIMARY)) {
++  if (!hwc_session->hdmi_is_primary_ && hwc_session->external_pending_connect_ &&
++      (display == HWC_DISPLAY_PRIMARY)) {
+     Locker::ScopeLock lock_e(locker_[HWC_DISPLAY_EXTERNAL]);
+     Locker::ScopeLock lock_v(locker_[HWC_DISPLAY_VIRTUAL]);
+ 
+@@ -892,6 +890,11 @@ HWC2::Error HWCSession::CreateVirtualDisplayObject(uint32_t width, uint32_t heig
+ int32_t HWCSession::ConnectDisplay(int disp) {
+   DLOGI("Display = %d", disp);
+ 
++  if (hdmi_is_primary_ && disp == HWC_DISPLAY_EXTERNAL) {
++    DLOGW("Ignoring ConnectDisplay(%d) while HDMI is primary", disp);
++    return 0;
++  }
++
+   int status = 0;
+   uint32_t primary_width = 0;
+   uint32_t primary_height = 0;
+@@ -1709,10 +1712,12 @@ int HWCSession::CreateExternalDisplay(int disp, uint32_t primary_width,
+     if (use_primary_res) {
+       return  HWCDisplayExternal::Create(core_intf_, &buffer_allocator_, &callbacks_,
+                                          primary_width, primary_height, qservice_,
+-                                         use_primary_res, &hwc_display_[disp]);
++                                         use_primary_res, &hwc_display_[disp],
++                                         static_cast<hwc2_display_t>(disp));
+     } else {
+       return  HWCDisplayExternal::Create(core_intf_, &buffer_allocator_, &callbacks_,
+-                                         qservice_, &hwc_display_[disp]);
++                                         qservice_, &hwc_display_[disp],
++                                         static_cast<hwc2_display_t>(disp));
+     }
+ }
+ 
