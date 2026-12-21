@@ -1,0 +1,18 @@
+Subject: [PATCH] ath10k: clamp NAPI poll return value to budget
+
+In ath10k_htt_txrx_compl_task(), multi-MSDU A-MSDU processing can push
+quota past budget, returning work > budget and triggering
+WARN_ON_ONCE(work > weight) in net_rx_action() (net/core/dev.c:4951).
+Clamp the returned work count to budget.
+---
+--- a/drivers/net/wireless/ath/ath10k/htt_rx.c
++++ b/drivers/net/wireless/ath/ath10k/htt_rx.c
+@@ -2581,7 +2581,7 @@
+ 	/* In case of rx failure or more data to read, report budget
+ 	 * to reschedule NAPI poll
+ 	 */
+-	done = resched_napi ? budget : quota;
++	done = (resched_napi || quota > budget) ? budget : quota;
+ 
+ 	return done;
+ }

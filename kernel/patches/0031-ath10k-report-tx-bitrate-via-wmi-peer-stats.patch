@@ -1,0 +1,192 @@
+Subject: [PATCH] ath10k: report live Tx bitrate via WMI_STAT_PEER
+
+On Linux 4.4 with QCA6174A, Tx rate control runs in firmware and
+ath10k_sta_statistics() (gated behind CONFIG_MAC80211_DEBUGFS) only
+populated NL80211_STA_INFO_RX_DURATION, leaving NL80211_STA_INFO_TX_BITRATE
+unset so mac80211 reported the base legacy rate (1 Mbps / 6 Mbps).
+
+Extract peer->peer_tx_rate from WMI_UPDATE_STATS_EVENTID (via skb_clone
+to avoid mutating the skb for debugfs consumers), rate-limit WMI_STAT_PEER
+requests to 1 Hz on a radio-level work item (peer_stats_wk on struct
+ath10k so auth failures / roaming cannot free active work), and wire
+.sta_statistics unconditionally so cmd wifi status and iw report live Tx
+rates even with CONFIG_ATH10K_DEBUGFS=n and CONFIG_MAC80211_DEBUGFS=n.
+---
+--- a/drivers/net/wireless/ath/ath10k/core.h
++++ b/drivers/net/wireless/ath/ath10k/core.h
+@@ -362,6 +362,7 @@
+ 	u16 peer_id;
+ 
+ 	struct work_struct update_wk;
++	u32 tx_bitrate_kbps;
+ 
+ #ifdef CONFIG_MAC80211_DEBUGFS
+ 	/* protected by conf_mutex */
+@@ -898,6 +899,9 @@
+ 	struct work_struct svc_rdy_work;
+ 	struct sk_buff *svc_rdy_skb;
+ 
++	struct work_struct peer_stats_wk;
++	unsigned long last_peer_stats_req;
++
+ 	struct work_struct offchan_tx_work;
+ 	struct sk_buff_head offchan_tx_queue;
+ 	struct completion offchan_tx_completed;
+--- a/drivers/net/wireless/ath/ath10k/core.c
++++ b/drivers/net/wireless/ath/ath10k/core.c
+@@ -2289,6 +2289,7 @@
+ void ath10k_core_unregister(struct ath10k *ar)
+ {
+ 	cancel_work_sync(&ar->register_work);
++	cancel_work_sync(&ar->peer_stats_wk);
+ 
+ 	if (!test_bit(ATH10K_FLAG_CORE_REGISTERED, &ar->dev_flags))
+ 		return;
+@@ -2421,6 +2422,7 @@
+ 	init_waitqueue_head(&ar->wmi.tx_credits_wq);
+ 
+ 	init_completion(&ar->offchan_tx_completed);
++	INIT_WORK(&ar->peer_stats_wk, ath10k_peer_stats_work);
+ 	INIT_WORK(&ar->offchan_tx_work, ath10k_offchan_tx_work);
+ 	skb_queue_head_init(&ar->offchan_tx_queue);
+ 
+--- a/drivers/net/wireless/ath/ath10k/mac.h
++++ b/drivers/net/wireless/ath/ath10k/mac.h
+@@ -49,6 +49,7 @@
+ void ath10k_scan_timeout_work(struct work_struct *work);
+ void ath10k_offchan_tx_purge(struct ath10k *ar);
+ void ath10k_offchan_tx_work(struct work_struct *work);
++void ath10k_peer_stats_work(struct work_struct *wk);
+ void ath10k_mgmt_over_wmi_tx_purge(struct ath10k *ar);
+ void ath10k_mgmt_over_wmi_tx_work(struct work_struct *work);
+ void ath10k_halt(struct ath10k *ar);
+--- a/drivers/net/wireless/ath/ath10k/mac.c
++++ b/drivers/net/wireless/ath/ath10k/mac.c
+@@ -5877,6 +5877,42 @@
+ 	mutex_unlock(&arvif->ar->conf_mutex);
+ }
+ 
++void ath10k_peer_stats_work(struct work_struct *wk)
++{
++	struct ath10k *ar = container_of(wk, struct ath10k, peer_stats_wk);
++
++	mutex_lock(&ar->conf_mutex);
++	if (ar->state == ATH10K_STATE_ON)
++		ath10k_wmi_request_stats(ar, WMI_STAT_PEER);
++	mutex_unlock(&ar->conf_mutex);
++}
++
++static void ath10k_mac_op_sta_statistics(struct ieee80211_hw *hw,
++					 struct ieee80211_vif *vif,
++					 struct ieee80211_sta *sta,
++					 struct station_info *sinfo)
++{
++	struct ath10k *ar = hw->priv;
++	struct ath10k_sta *arsta = (struct ath10k_sta *)sta->drv_priv;
++	u32 rate_kbps;
++
++	if (time_after(jiffies, ar->last_peer_stats_req + HZ)) {
++		ar->last_peer_stats_req = jiffies;
++		ieee80211_queue_work(ar->hw, &ar->peer_stats_wk);
++	}
++
++	rate_kbps = READ_ONCE(arsta->tx_bitrate_kbps);
++	if (rate_kbps > 0) {
++		sinfo->txrate.flags = 0;
++		sinfo->txrate.legacy = DIV_ROUND_CLOSEST(rate_kbps, 100);
++		sinfo->filled |= 1ULL << NL80211_STA_INFO_TX_BITRATE;
++	}
++
++#ifdef CONFIG_MAC80211_DEBUGFS
++	ath10k_sta_statistics(hw, vif, sta, sinfo);
++#endif
++}
++
+ static void ath10k_sta_rc_update_wk(struct work_struct *wk)
+ {
+ 	struct ath10k *ar;
+@@ -7694,9 +7730,9 @@
+ 	.resume				= ath10k_wow_op_resume,
+ 	.set_wakeup			= ath10k_wow_op_set_wakeup,
+ #endif
++	.sta_statistics			= ath10k_mac_op_sta_statistics,
+ #ifdef CONFIG_MAC80211_DEBUGFS
+ 	.sta_add_debugfs		= ath10k_sta_add_debugfs,
+-	.sta_statistics			= ath10k_sta_statistics,
+ #endif
+ };
+ 
+--- a/drivers/net/wireless/ath/ath10k/wmi.c
++++ b/drivers/net/wireless/ath/ath10k/wmi.c
+@@ -3180,9 +3180,71 @@
+ 	return 0;
+ }
+ 
++static void ath10k_wmi_update_peer_txrate(struct ath10k *ar, struct sk_buff *skb)
++{
++	struct ath10k_fw_stats stats = {};
++	struct ath10k_fw_stats_pdev *pdev, *pdev_tmp;
++	struct ath10k_fw_stats_vdev *vdev, *vdev_tmp;
++	struct ath10k_fw_stats_peer *peer, *peer_tmp;
++	struct ath10k_fw_extd_stats_peer *extd, *extd_tmp;
++	struct sk_buff *tmp_skb;
++	int ret;
++
++	INIT_LIST_HEAD(&stats.pdevs);
++	INIT_LIST_HEAD(&stats.vdevs);
++	INIT_LIST_HEAD(&stats.peers);
++	INIT_LIST_HEAD(&stats.peers_extd);
++
++	tmp_skb = skb_clone(skb, GFP_ATOMIC);
++	if (!tmp_skb)
++		return;
++
++	ret = ath10k_wmi_pull_fw_stats(ar, tmp_skb, &stats);
++	dev_kfree_skb_any(tmp_skb);
++	if (ret)
++		goto free;
++
++	rcu_read_lock();
++	list_for_each_entry(peer, &stats.peers, list) {
++		struct ieee80211_sta *sta;
++		struct ath10k_sta *arsta;
++
++		if (!peer->peer_tx_rate)
++			continue;
++
++		sta = ieee80211_find_sta_by_ifaddr(ar->hw, peer->peer_macaddr,
++						   NULL);
++		if (!sta)
++			continue;
++
++		arsta = (struct ath10k_sta *)sta->drv_priv;
++		WRITE_ONCE(arsta->tx_bitrate_kbps, peer->peer_tx_rate);
++	}
++	rcu_read_unlock();
++
++free:
++	list_for_each_entry_safe(pdev, pdev_tmp, &stats.pdevs, list) {
++		list_del(&pdev->list);
++		kfree(pdev);
++	}
++	list_for_each_entry_safe(vdev, vdev_tmp, &stats.vdevs, list) {
++		list_del(&vdev->list);
++		kfree(vdev);
++	}
++	list_for_each_entry_safe(peer, peer_tmp, &stats.peers, list) {
++		list_del(&peer->list);
++		kfree(peer);
++	}
++	list_for_each_entry_safe(extd, extd_tmp, &stats.peers_extd, list) {
++		list_del(&extd->list);
++		kfree(extd);
++	}
++}
++
+ void ath10k_wmi_event_update_stats(struct ath10k *ar, struct sk_buff *skb)
+ {
+ 	ath10k_dbg(ar, ATH10K_DBG_WMI, "WMI_UPDATE_STATS_EVENTID\n");
++	ath10k_wmi_update_peer_txrate(ar, skb);
+ 	ath10k_debug_fw_stats_process(ar, skb);
+ }
+ 
