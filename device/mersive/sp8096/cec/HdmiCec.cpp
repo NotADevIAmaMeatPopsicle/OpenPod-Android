@@ -6,6 +6,15 @@
  * Bridges Android TV HdmiControlService directly to Qualcomm mdss_hdmi_cec sysfs
  * (/sys/devices/virtual/graphics/fb1/cec/*), enabling native One-Touch Play,
  * two-way Standby, and AVR System Audio Control / Volume over HDMI-CEC.
+ *
+ * From OpenPod-Android upstream (0789c79) with SP8096 fixes (from pod-cec-daemon v2):
+ *  - addLogicalAddress reopens the RX gate (clear_logical_addr=0) before setting the address
+ *  - hot-plug from /sys/class/switch/hdmi/state; fb1/connected logs pr_err on every read
+ *  - sysfs ownership for the system user comes from the service .rc (on early-boot)
+ *  - CEC enable is retried until the kernel accepts it, and re-done when a send is refused
+ *    with EPERM ("CEC is not configed"); a failed enable left CEC dead after a reboot
+ *  - received frames preserve exact kernel frame_size operands (do not strip valid 0x00)
+ *  - rd_msg reads into a full page buffer so back-to-back queued CEC messages are not dropped
  */
 
 #define LOG_TAG "android.hardware.tv.cec@1.0-service.sp8096"
@@ -48,6 +57,7 @@ namespace {
 constexpr const char* kCecBase = "/sys/devices/virtual/graphics/fb1/cec";
 constexpr const char* kCecPaPath = "/sys/devices/virtual/graphics/fb1/pa";
 constexpr const char* kFbConnectedPath = "/sys/class/graphics/fb1/connected";
+constexpr const char* kHdmiSwitchPath = "/sys/class/switch/hdmi/state";
 constexpr uint32_t kCecVersion14 = 0x05;
 constexpr uint32_t kVendorId = 0x001582;
 
@@ -81,7 +91,8 @@ uint16_t readPhysicalAddress() {
 
 bool readHdmiConnected() {
     char buf[8] = {0};
-    int fd = open(kFbConnectedPath, O_RDONLY);
+    int fd = open(kHdmiSwitchPath, O_RDONLY);
+    if (fd < 0) fd = open(kFbConnectedPath, O_RDONLY);
     if (fd < 0) return false;
     ssize_t n = read(fd, buf, sizeof(buf) - 1);
     close(fd);
@@ -91,7 +102,7 @@ bool readHdmiConnected() {
 class Sp8096HdmiCec : public IHdmiCec {
 public:
     Sp8096HdmiCec() : mRunning(true), mEnabled(true), mSystemControl(true) {
-        writeSysfs(std::string(kCecBase) + "/enable", "1");
+        mCecOn = (writeSysfs(std::string(kCecBase) + "/enable", "1") == 0);
         mRxThread = std::thread(&Sp8096HdmiCec::rxLoop, this);
     }
 
@@ -103,6 +114,8 @@ public:
     Return<Result> addLogicalAddress(CecLogicalAddress addr) override {
         int val = static_cast<int>(addr);
         if (val < 0 || val >= 15) return Result::FAILURE_INVALID_ARGS;
+        // mdss_hdmi_cec drops RX while clear_logical_addr=1 (set by clearLogicalAddress)
+        writeSysfs(std::string(kCecBase) + "/clear_logical_addr", "0");
         int rc = writeSysfs(std::string(kCecBase) + "/logical_addr", std::to_string(val));
         return (rc == 0) ? Result::SUCCESS : Result::FAILURE_UNKNOWN;
     }
@@ -138,6 +151,18 @@ public:
         ssize_t n = write(fd, &m, sizeof(m));
         int err = errno;
         close(fd);
+        if (n < 0 && err == EPERM) {
+            // Kernel CEC disabled ("CEC is not configed"): re-enable and retry once
+            if (writeSysfs(std::string(kCecBase) + "/enable", "1") == 0) {
+                mCecOn = true;
+                fd = open((std::string(kCecBase) + "/wr_msg").c_str(), O_WRONLY);
+                if (fd >= 0) {
+                    n = write(fd, &m, sizeof(m));
+                    err = errno;
+                    close(fd);
+                }
+            }
+        }
         if (n == static_cast<ssize_t>(sizeof(m))) return SendMessageResult::SUCCESS;
         if (err == EBUSY) return SendMessageResult::BUSY;
         return SendMessageResult::NACK;
@@ -171,7 +196,7 @@ public:
     Return<void> setOption(OptionKey key, bool value) override {
         if (key == OptionKey::ENABLE_CEC) {
             mEnabled = value;
-            writeSysfs(std::string(kCecBase) + "/enable", value ? "1" : "0");
+            mCecOn = (writeSysfs(std::string(kCecBase) + "/enable", value ? "1" : "0") == 0) && value;
         } else if (key == OptionKey::SYSTEM_CEC_CONTROL) {
             mSystemControl = value;
         }
@@ -201,6 +226,11 @@ private:
         struct pollfd pfd = { .fd = rfd, .events = POLLPRI | POLLERR, .revents = 0 };
         while (mRunning) {
             int pr = poll(&pfd, 1, 1000);
+            if (mEnabled && !mCecOn) {
+                // The first enable can race sysfs ownership at boot; keep trying
+                mCecOn = (writeSysfs(std::string(kCecBase) + "/enable", "1") == 0);
+                if (mCecOn) ALOGI("CEC enabled");
+            }
             bool nowConnected = readHdmiConnected();
             if (nowConnected != lastConnected) {
                 lastConnected = nowConnected;
@@ -216,29 +246,35 @@ private:
             }
             if (pr <= 0) continue;
             for (;;) {
-                mdss_cec_msg rx{};
+                uint8_t buf[4096];
                 lseek(rfd, 0, SEEK_SET);
-                ssize_t n = read(rfd, &rx, sizeof(rx));
-                if (n <= 0) break;
+                ssize_t n = read(rfd, buf, sizeof(buf));
+                if (n < static_cast<ssize_t>(sizeof(mdss_cec_msg))) break;
                 if (!mEnabled || !mSystemControl) continue;
 
-                CecMessage msg{};
-                msg.initiator = static_cast<CecLogicalAddress>(rx.sender_id & 0x0F);
-                msg.destination = static_cast<CecLogicalAddress>(rx.recvr_id & 0x0F);
-                if (rx.frame_size >= 2) {
-                    size_t opLen = std::min<size_t>(rx.frame_size - 2, 14);
-                    msg.body.resize(1 + opLen);
-                    msg.body[0] = rx.opcode;
-                    if (opLen > 0) memcpy(&msg.body[1], rx.operand, opLen);
-                }
+                for (size_t off = 0; off + sizeof(mdss_cec_msg) <= static_cast<size_t>(n);
+                     off += sizeof(mdss_cec_msg)) {
+                    mdss_cec_msg rx{};
+                    memcpy(&rx, buf + off, sizeof(rx));
 
-                sp<IHdmiCecCallback> cb;
-                {
-                    std::lock_guard<std::mutex> lock(mCbMutex);
-                    cb = mCallback;
-                }
-                if (cb != nullptr) {
-                    cb->onCecMessage(msg);
+                    CecMessage msg{};
+                    msg.initiator = static_cast<CecLogicalAddress>(rx.sender_id & 0x0F);
+                    msg.destination = static_cast<CecLogicalAddress>(rx.recvr_id & 0x0F);
+                    if (rx.frame_size >= 2) {
+                        size_t opLen = std::min<size_t>(rx.frame_size - 2, 14);
+                        msg.body.resize(1 + opLen);
+                        msg.body[0] = rx.opcode;
+                        if (opLen > 0) memcpy(&msg.body[1], rx.operand, opLen);
+                    }
+
+                    sp<IHdmiCecCallback> cb;
+                    {
+                        std::lock_guard<std::mutex> lock(mCbMutex);
+                        cb = mCallback;
+                    }
+                    if (cb != nullptr) {
+                        cb->onCecMessage(msg);
+                    }
                 }
             }
         }
@@ -248,6 +284,7 @@ private:
     std::atomic<bool> mRunning;
     std::atomic<bool> mEnabled;
     std::atomic<bool> mSystemControl;
+    std::atomic<bool> mCecOn{false};
     std::mutex mCbMutex;
     sp<IHdmiCecCallback> mCallback;
     std::thread mRxThread;
