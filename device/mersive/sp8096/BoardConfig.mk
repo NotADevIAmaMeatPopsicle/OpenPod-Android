@@ -28,6 +28,9 @@ TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/rootdir/etc/fstab.qcom
 # Properties whose values contain spaces (make lists would split them)
 TARGET_VENDOR_PROP += $(DEVICE_PATH)/vendor.prop
 
+# Audio: compile HDMI compressed bitstream passthrough (audio_extn/passthru.c)
+AUDIO_FEATURE_ENABLED_HDMI_PASSTHROUGH := true
+
 # VINTF: msm8996-common manifest minus phone-only HALs
 DEVICE_MANIFEST_FILE := $(DEVICE_PATH)/manifest.xml
 

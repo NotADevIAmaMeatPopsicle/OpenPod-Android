@@ -1,6 +1,9 @@
 # OpenPod SP8096 device configuration
 LOCAL_PATH := device/mersive/sp8096
 
+# SP8096 framework/TV overlays (must precede msm8996-common overlays for priority)
+DEVICE_PACKAGE_OVERLAYS += $(LOCAL_PATH)/overlay
+
 # SoC / hardware support derived from LineageOS lge msm8996-common
 # (phone-only sections removed; regenerate with tools/gen-hardware-mk.py)
 $(call inherit-product, $(LOCAL_PATH)/sp8096-hardware.mk)

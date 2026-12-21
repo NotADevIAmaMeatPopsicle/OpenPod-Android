@@ -13,4 +13,8 @@
     <bool name="config_sms_capable">false</bool>
     <bool name="config_enableAutoPowerModes">true</bool>
     <bool name="config_unplugTurnsOnScreen">false</bool>
+
+    <!-- Wall/PoE+ set-top box: never trigger kernel mem suspend (drops BT HID and breaks HDMI wake) -->
+    <bool name="config_useAutoSuspend">false</bool>
+    <bool name="config_powerDecoupleAutoSuspendModeFromDisplay">true</bool>
 </resources>
