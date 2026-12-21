@@ -344,8 +344,6 @@ on boot
 
     write /proc/sys/net/core/netdev_max_backlog 5000
 
-    start vendor.qcrild
-    start vendor.qcrild2
 
 service vendor.conn_init /vendor/bin/hwaddrs
     disabled

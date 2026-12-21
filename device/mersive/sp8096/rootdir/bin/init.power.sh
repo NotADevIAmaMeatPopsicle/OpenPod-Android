@@ -26,33 +26,33 @@ write /sys/devices/system/cpu/cpu3/online 1
 
 # LITTLE cluster (CPU 0-1): 307.2 MHz .. 1.59 GHz, cool idle + fast burst tuning
 write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor interactive
-write /sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq 307200
+write /sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq 556800
 write /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq 1593600
 write /sys/devices/system/cpu/cpu0/cpufreq/interactive/use_sched_load 1
 write /sys/devices/system/cpu/cpu0/cpufreq/interactive/use_migration_notif 1
-write /sys/devices/system/cpu/cpu0/cpufreq/interactive/above_hispeed_delay "19000 1324800:39000"
-write /sys/devices/system/cpu/cpu0/cpufreq/interactive/go_hispeed_load 85
-write /sys/devices/system/cpu/cpu0/cpufreq/interactive/timer_rate 20000
-write /sys/devices/system/cpu/cpu0/cpufreq/interactive/hispeed_freq 1113600
+write /sys/devices/system/cpu/cpu0/cpufreq/interactive/above_hispeed_delay "10000 1324800:20000"
+write /sys/devices/system/cpu/cpu0/cpufreq/interactive/go_hispeed_load 65
+write /sys/devices/system/cpu/cpu0/cpufreq/interactive/timer_rate 15000
+write /sys/devices/system/cpu/cpu0/cpufreq/interactive/hispeed_freq 1324800
 write /sys/devices/system/cpu/cpu0/cpufreq/interactive/io_is_busy 1
-write /sys/devices/system/cpu/cpu0/cpufreq/interactive/target_loads "75 1113600:80 1324800:90 1478400:95"
-write /sys/devices/system/cpu/cpu0/cpufreq/interactive/min_sample_time 20000
+write /sys/devices/system/cpu/cpu0/cpufreq/interactive/target_loads "60 1113600:70 1324800:80 1478400:90"
+write /sys/devices/system/cpu/cpu0/cpufreq/interactive/min_sample_time 30000
 write /sys/devices/system/cpu/cpu0/cpufreq/interactive/max_freq_hysteresis 0
 write /sys/devices/system/cpu/cpu0/cpufreq/interactive/ignore_hispeed_on_notif 0
 
 # BIG cluster (CPU 2-3): 307.2 MHz .. 2.15 GHz, cool idle + fast burst tuning
 write /sys/devices/system/cpu/cpu2/cpufreq/scaling_governor interactive
-write /sys/devices/system/cpu/cpu2/cpufreq/scaling_min_freq 307200
+write /sys/devices/system/cpu/cpu2/cpufreq/scaling_min_freq 729600
 write /sys/devices/system/cpu/cpu2/cpufreq/scaling_max_freq 2150400
 write /sys/devices/system/cpu/cpu2/cpufreq/interactive/use_sched_load 1
 write /sys/devices/system/cpu/cpu2/cpufreq/interactive/use_migration_notif 1
-write /sys/devices/system/cpu/cpu2/cpufreq/interactive/above_hispeed_delay "19000 1632000:39000 1920000:59000"
-write /sys/devices/system/cpu/cpu2/cpufreq/interactive/go_hispeed_load 85
-write /sys/devices/system/cpu/cpu2/cpufreq/interactive/timer_rate 20000
-write /sys/devices/system/cpu/cpu2/cpufreq/interactive/hispeed_freq 1324800
+write /sys/devices/system/cpu/cpu2/cpufreq/interactive/above_hispeed_delay "10000 1632000:20000 1920000:30000"
+write /sys/devices/system/cpu/cpu2/cpufreq/interactive/go_hispeed_load 65
+write /sys/devices/system/cpu/cpu2/cpufreq/interactive/timer_rate 15000
+write /sys/devices/system/cpu/cpu2/cpufreq/interactive/hispeed_freq 1824000
 write /sys/devices/system/cpu/cpu2/cpufreq/interactive/io_is_busy 1
-write /sys/devices/system/cpu/cpu2/cpufreq/interactive/target_loads "75 1324800:80 1632000:85 1920000:95"
-write /sys/devices/system/cpu/cpu2/cpufreq/interactive/min_sample_time 20000
+write /sys/devices/system/cpu/cpu2/cpufreq/interactive/target_loads "60 1324800:70 1632000:75 1920000:85"
+write /sys/devices/system/cpu/cpu2/cpufreq/interactive/min_sample_time 30000
 write /sys/devices/system/cpu/cpu2/cpufreq/interactive/max_freq_hysteresis 0
 write /sys/devices/system/cpu/cpu2/cpufreq/interactive/ignore_hispeed_on_notif 0
 
@@ -84,10 +84,10 @@ write /dev/cpuset/application/background/cpus 0-3
 # Adreno 530 GPU: 214 MHz floor (min_pwrlevel=5), 624 MHz peak (max_pwrlevel=0)
 write /sys/class/kgsl/kgsl-3d0/thermal_pwrlevel 0
 write /sys/class/kgsl/kgsl-3d0/max_pwrlevel 0
-write /sys/class/kgsl/kgsl-3d0/min_pwrlevel 5
-write /sys/class/kgsl/kgsl-3d0/default_pwrlevel 5
+write /sys/class/kgsl/kgsl-3d0/min_pwrlevel 4
+write /sys/class/kgsl/kgsl-3d0/default_pwrlevel 4
 write /sys/class/kgsl/kgsl-3d0/max_gpuclk 624000000
-write /sys/class/kgsl/kgsl-3d0/min_clock_mhz 214
+write /sys/class/kgsl/kgsl-3d0/min_clock_mhz 315
 write /sys/class/kgsl/kgsl-3d0/max_clock_mhz 624
 write /sys/class/kgsl/kgsl-3d0/idle_timer 80
 write /sys/class/kgsl/kgsl-3d0/devfreq/governor msm-adreno-tz
@@ -125,7 +125,7 @@ done
 
 # eMMC I/O tuning (noop + 512 KB read-ahead)
 write /sys/block/mmcblk0/queue/scheduler noop
-write /sys/block/mmcblk0/queue/read_ahead_kb 512
+write /sys/block/mmcblk0/queue/read_ahead_kb 256
 write /sys/block/mmcblk0/queue/nr_requests 128
 write /sys/block/mmcblk0/queue/add_random 0
 write /sys/block/mmcblk0/queue/iostats 0
