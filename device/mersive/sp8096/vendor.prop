@@ -1,3 +1,5 @@
 # OpenPod SP8096 vendor properties with spaces in their values
 bluetooth.device.default_name=OpenPod SP8096
 vendor.usb.product_string=OpenPod SP8096
+ro.vendor.use_data_netmgrd=false
+debug.sf.latch_unsignaled=1
