@@ -1,0 +1,6 @@
+# init.power.sh tunes Adreno 530 GPU (kgsl), eMMC host clocks, net/vm procfs
+allow init_power sysfs_kgsl:file rw_file_perms;
+allow init_power sysfs_mmc_host:file rw_file_perms;
+allow init_power proc_net:file rw_file_perms;
+allow init_power proc_dirty:file rw_file_perms;
+allow init_power proc_dirty_ratio:file rw_file_perms;
