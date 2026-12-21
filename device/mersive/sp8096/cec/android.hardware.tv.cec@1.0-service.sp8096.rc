@@ -1,3 +1,17 @@
+# mdss_hdmi_cec sysfs is root-owned; the HAL runs as system. early-boot runs before
+# "class_start hal" (on boot), so the HAL's first enable write is not denied.
+on early-boot
+    chown system graphics /sys/devices/virtual/graphics/fb1/cec/enable
+    chown system graphics /sys/devices/virtual/graphics/fb1/cec/logical_addr
+    chown system graphics /sys/devices/virtual/graphics/fb1/cec/clear_logical_addr
+    chown system graphics /sys/devices/virtual/graphics/fb1/cec/wr_msg
+    chown system graphics /sys/devices/virtual/graphics/fb1/cec/rd_msg
+    chmod 0660 /sys/devices/virtual/graphics/fb1/cec/enable
+    chmod 0660 /sys/devices/virtual/graphics/fb1/cec/logical_addr
+    chmod 0660 /sys/devices/virtual/graphics/fb1/cec/clear_logical_addr
+    chmod 0660 /sys/devices/virtual/graphics/fb1/cec/wr_msg
+    chmod 0660 /sys/devices/virtual/graphics/fb1/cec/rd_msg
+
 service vendor.hdmi-cec-1-0 /vendor/bin/hw/android.hardware.tv.cec@1.0-service.sp8096
     interface android.hardware.tv.cec@1.0::IHdmiCec default
     class hal
