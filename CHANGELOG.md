@@ -5,6 +5,12 @@ All notable changes to **OpenPod Android** (`SP8096` / Mersive Solstice Pod Gen3
 ## [Unreleased]
 
 ### Added
+- **HDMI Primary Display 0, TvSettings Resolution Picker, CEC RX Fix, AC Tuning & `ath10k` Tx Bitrate (`device/mersive/sp8096/`, `kernel/patches/0030`-`0031`, PRs #12-#16, credit `@birwin88`):**
+  - PR #12: Fixed `HdmiCec.cpp` cold-boot enable, `0x00` RX operand preservation, and full `rd_msg` page drain so TV remote navigation works alongside AVR volume.
+  - PR #13: Exposed active HDMI as `Display 0` (`0002-sdm-hdmi-primary-when-connected.patch`) and enabled the native `TvSettings` EDID resolution picker (`0001-tvsettings-show-resolution-without-boot-display-mode.patch`).
+  - PR #14: Disabled unused cellular daemons and tuned `init.power.sh` / `vendor.prop` for wall/PoE+ AC power.
+  - PR #15: Added `0030-ath10k-clamp-napi-poll-budget.patch` and `0031-ath10k-report-tx-bitrate-via-wmi-peer-stats.patch` for live Wi-Fi Tx bitrate reporting.
+  - PR #16: Enabled HDMI audio passthrough, wired framework overlays + SEPolicy (`hal_graphics_composer_default.te`, `init_power.te`), and disabled auto-suspend.
 - **Working LineageOS 22.2 Native Android TV Device Tree (`device/mersive/sp8096/`, PRs #9, #10, #11, credit `@birwin88`):** Full source-buildable `lineage_sp8096` Android TV target including eMMC `fstab.qcom` + `/bt_firmware` mount, `rootdir`, `sepolicy`, VINTF `manifest.xml`, audio/media/thermal/Wi-Fi configs, `msm8996-common` generator scripts, `pod-h850.xml` local manifest, `sync.sh`, `extract-files.sh`, `build-sp8096.sh`, and optional `pod-tools/pod-xbox-remote`.
 - **ART Background Dexopt AC/Battery Fix (`system/init/init.pod.wifi.rc`, PR #5, credit `@birwin88`):** Report `ac=1`, `status=5` (full), and `level=100` right after `dumpsys battery set present 0` so Android's JobScheduler enables ART `bg-dexopt` ahead-of-time compilation automatically.
 - **EDID-Driven Multichannel HDMI PCM Audio HAL Patch (`device/mersive/sp8096/patches/0001-hal-hdmi-edid-driven-multichannel-mixer-output.patch`, `system/scripts/patch-los22-pod-hals.sh`, PR #6, credit `@birwin88`):** Caps HDMI multichannel PCM mixer output to the sink's EDID channel count at 48 kHz and registers a dynamic `hdmi_multichannel` mixPort.
