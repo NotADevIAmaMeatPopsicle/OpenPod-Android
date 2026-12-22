@@ -30,4 +30,4 @@ key 315   BUTTON_START
 key 172   HOME
 key 316   HOME
 key 0x8b  HOME
-key 0xac  HOME
+key 102   HOME

@@ -79,6 +79,11 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/wifi/p2p_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/p2p_supplicant_overlay.conf
 
 # Bluetooth: QCA6174A "rome" over UART
+# ROM build TODO (AConfig Bluetooth APEX flags): enable
+#   com.android.bluetooth.flags.hogp_reconnection=true
+#   com.android.bluetooth.flags.le_enc_on_reconnection=true
+# so BLE HID-over-GATT controllers (Xbox Elite 2 / Series X|S) remain in
+# Shadow le accept list and re-encrypt cleanly after transient 0x3e RF drops.
 PRODUCT_PROPERTY_OVERRIDES += \
     qcom.bluetooth.soc=rome \
     persist.vendor.qcom.bluetooth.soc=rome \
@@ -97,13 +102,14 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.hdmi.set_menu_language=false \
     persist.sys.hdmi.keep_awake=false
 
-# Xbox Bluetooth controller keylayouts
+# Xbox Bluetooth and USB controller keylayouts
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/Vendor_045e_Product_0b22.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Vendor_045e_Product_0b22.kl \
     $(LOCAL_PATH)/configs/Vendor_045e_Product_0b13.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Vendor_045e_Product_0b13.kl \
     $(LOCAL_PATH)/configs/Vendor_045e_Product_02e0.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Vendor_045e_Product_02e0.kl \
     $(LOCAL_PATH)/configs/Vendor_045e_Product_02e3.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Vendor_045e_Product_02e3.kl \
-    $(LOCAL_PATH)/configs/Vendor_045e_Product_0b05.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Vendor_045e_Product_0b05.kl
+    $(LOCAL_PATH)/configs/Vendor_045e_Product_0b05.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Vendor_045e_Product_0b05.kl \
+    $(LOCAL_PATH)/configs/Vendor_045e_Product_0b00.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Vendor_045e_Product_0b00.kl
 
 # No modem: no RIL, no CNE; FRP on the Pod eMMC partition
 PRODUCT_PROPERTY_OVERRIDES += \

@@ -5,6 +5,10 @@ All notable changes to **OpenPod Android** (`SP8096` / Mersive Solstice Pod Gen3
 ## [Unreleased]
 
 ### Added
+- **Low-Latency Streaming Boot Tuning & Xbox Elite 2 Keylayouts (`system/init/init.pod.wifi.rc`, `device/mersive/sp8096/`):**
+  - Persisted `tcp_low_latency=1`, `vendor.vidc.debug.turbo=1`, and `iw dev wlan0 set power_save off` on boot for low-jitter cloud/local game streaming.
+  - Added Xbox Elite Series 2 USB keylayout (`Vendor_045e_Product_0b00.kl`) and synced into `device/mersive/sp8096/configs/` + `device.mk`.
+  - Documented Android 15 Bluetooth HOGP auto-reconnect AConfig build flags (`hogp_reconnection`, `le_enc_on_reconnection`) in `device/mersive/sp8096/device.mk`.
 - **HDMI Primary Display 0, TvSettings Resolution Picker, CEC RX Fix, AC Tuning & `ath10k` Tx Bitrate (`device/mersive/sp8096/`, `kernel/patches/0030`-`0031`, PRs #12-#16, credit `@birwin88`):**
   - PR #12: Fixed `HdmiCec.cpp` cold-boot enable, `0x00` RX operand preservation, and full `rd_msg` page drain so TV remote navigation works alongside AVR volume.
   - PR #13: Exposed active HDMI as `Display 0` (`0002-sdm-hdmi-primary-when-connected.patch`) and enabled the native `TvSettings` EDID resolution picker (`0001-tvsettings-show-resolution-without-boot-display-mode.patch`).
@@ -29,6 +33,9 @@ All notable changes to **OpenPod Android** (`SP8096` / Mersive Solstice Pod Gen3
 - **Unified OpenPod suite branding:** Renamed repository branding to **OpenPod Android** and updated cross-project links across docs to **OpenPod Hub**, **OpenPod Linux**, **OpenPod Conference**, and **OpenPod Patcher**.
 
 ### Fixed
+- **Android TV Home Button & Xbox Elite 2 Bluetooth Keylayouts (`installer/flash-new-pod.ps1`, `system/keylayout/`, `device/mersive/sp8096/configs/`):**
+  - Set `settings put secure tv_user_setup_complete 1` during provisioning so Android TV `PhoneWindowManager` stops blocking `KEYCODE_HOME` with `Not going home because user setup is in progress`.
+  - Removed duplicate `key 0xac` (decimal `172`) entry in `Vendor_045e_Product_0b22.kl` and `Vendor_045e_Product_0b05.kl` that caused `KeyLayoutMap` to reject the file and fall back to `Generic.kl`, and added `key 102 HOME` (`KEY_HOME`).
 - **Automatic Hardware Video Codec Negotiation (`system/scripts/patch-los22-pod-hals.sh`):** Disabled Android 15's CPU software AV1 decoders (`c2.android.av1-dav1d.decoder` and `c2.android.av1.decoder` via `update="true" enabled="false"` in `media_codecs_google_c2_video.xml`) so streaming apps like SmartTube and Plex automatically select Qualcomm Venus hardware H.264/HEVC/VP9 decode instead of stuttering on software AV1.
 - **Full-Scale Default HDMI Media Volume (`system/scripts/patch-los22-pod-hals.sh`, `installer/flash-new-pod.ps1`):** Set `ro.config.media_vol_default=15` in vendor `build.prop` and `cmd media_session volume --stream 3 --set 15` during provisioning so fresh TV installs output full-scale `0 dB` HDMI audio instead of the phone donor's `5/15` (`-33 dB`) default.
 - **No-RIL / Cellular Silence (`system/scripts/patch-los22-pod-hals.sh`):** Added `ro.radio.noril=yes` and removed the 3 donor cellular telephony permission XMLs (`gsm`, `cdma`, `verizon`), eliminating `com.android.phone` ANRs and `IRadio`/`IFactory` binder storms on boot.
