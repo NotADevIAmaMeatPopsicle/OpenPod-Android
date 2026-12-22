@@ -1,0 +1,102 @@
+diff --git a/controller/input.cpp b/controller/input.cpp
+index ab6f8b8..1659039 100644
+--- a/controller/input.cpp
++++ b/controller/input.cpp
+@@ -73,17 +73,12 @@ void InputDevice::addAxis(uint16_t code, AxisConfig config)
+         throw InputException("Error adding axis code");
+     }
+ 
+-    uinput_abs_setup setup = {};
+-
+-    setup.code = code;
+-    setup.absinfo.minimum = config.minimum;
+-    setup.absinfo.maximum = config.maximum;
+-    setup.absinfo.fuzz = config.fuzz;
+-    setup.absinfo.flat = config.flat;
+-
+-    if (ioctl(file, UI_ABS_SETUP, &setup) < 0)
++    if (code < ABS_CNT)
+     {
+-        throw InputException("Error setting up axis");
++        uidev.absmin[code] = config.minimum;
++        uidev.absmax[code] = config.maximum;
++        uidev.absfuzz[code] = config.fuzz;
++        uidev.absflat[code] = config.flat;
+     }
+ }
+ 
+@@ -99,18 +94,16 @@ void InputDevice::addFeedback(uint16_t code)
+ 
+ void InputDevice::create(std::string name, DeviceConfig config)
+ {
+-    uinput_setup setup = {};
+-
+-    setup.id.bustype = BUS_USB;
+-    setup.id.vendor = config.vendorId;
+-    setup.id.product = config.productId;
+-    setup.id.version = config.version;
+-    setup.ff_effects_max = INPUT_MAX_FF_EFFECTS;
++    uidev.id.bustype = BUS_USB;
++    uidev.id.vendor = config.vendorId;
++    uidev.id.product = config.productId;
++    uidev.id.version = config.version;
++    uidev.ff_effects_max = INPUT_MAX_FF_EFFECTS;
+ 
+-    std::copy(name.begin(), name.end(), std::begin(setup.name));
++    std::strncpy(uidev.name, name.c_str(), UINPUT_MAX_NAME_SIZE - 1);
+ 
+     if (
+-        ioctl(file, UI_DEV_SETUP, &setup) < 0 ||
++        write(file, &uidev, sizeof(uidev)) != sizeof(uidev) ||
+         ioctl(file, UI_DEV_CREATE) < 0
+     ) {
+         throw InputException("Error creating device");
+diff --git a/controller/input.h b/controller/input.h
+index c3c2cfd..beaa84c 100644
+--- a/controller/input.h
++++ b/controller/input.h
+@@ -88,6 +88,7 @@ private:
+     void handleEvent(input_event event);
+ 
+     int file;
++    uinput_user_dev uidev = {};
+     InterruptibleReader eventReader;
+     std::thread eventThread;
+ 
+diff --git a/dongle/mt76.cpp b/dongle/mt76.cpp
+index 7459956..eb652ea 100644
+--- a/dongle/mt76.cpp
++++ b/dongle/mt76.cpp
+@@ -1377,16 +1377,19 @@ bool Mt76::initChannels()
+     configureChannel(0x9d, MT_CH_BW_80, true);
+     configureChannel(0xa1, MT_CH_BW_80, false);
+     configureChannel(0xa5, MT_CH_BW_80, false);
++    // Park initial radio channel on UNII-1 (Ch 36, 5180 MHz) away from UNII-3 5GHz Wi-Fi
++    configureChannel(0x24, MT_CH_BW_40, true);
+ 
+-    // List of wireless channel candidates
++    // List of wireless channel candidates (UNII-1 Ch 36-48 + 2.4GHz Ch 1/6/11 only;
++    // excludes UNII-3 Ch 149-165 to avoid co-channel jamming with Pod 5GHz Wi-Fi)
+     const Bytes candidates = {
+-        0x01, 0xa5,
++        0x01, 0x06,
+         0x0b, 0x01,
+         0x06, 0x0b,
+         0x24, 0x28,
+         0x2c, 0x30,
+-        0x95, 0x99,
+-        0x9d, 0xa1
++        0x24, 0x28,
++        0x2c, 0x30
+     };
+     Bytes values;
+ 
+@@ -1403,6 +1406,8 @@ bool Mt76::initChannels()
+         return false;
+     }
+ 
++    Log::info("Channel candidates set: UNII-1 (36-48) + 2.4GHz (1,6,11)");
++
+     return true;
+ }
+ 

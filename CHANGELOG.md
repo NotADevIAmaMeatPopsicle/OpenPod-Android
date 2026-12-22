@@ -5,6 +5,10 @@ All notable changes to **OpenPod Android** (`SP8096` / Mersive Solstice Pod Gen3
 ## [Unreleased]
 
 ### Added
+- **Xbox Wireless Adapter (`045e:02fe`) `xow` Linux 4.4 & 5 GHz Co-Channel Patch (`system/xow/`, `system/init/init.pod.wifi.rc`, `device/mersive/sp8096/rootdir/etc/init.pod.wifi.rc`):**
+  - Added `system/xow/0001-sp8096-linux44-uinput-and-unii1-channels.patch` and build instructions (`system/xow/README.md`) for running `medusalix/xow` on SP8096's Linux 4.4 kernel (`uinput_user_dev` compatibility replacing Linux 4.5+ `UI_ABS_SETUP`).
+  - Excluded UNII-3 channels 149-165 (`0x95`-`0xa5`) from `FW_CHANNEL_CANDIDATES_SET` and parked the MT7612U radio on UNII-1 channel 36 (`0x24`, 5180 MHz), eliminating co-channel 5 GHz Wi-Fi jamming and controller disconnects when the Pod is running on 5 GHz Wi-Fi.
+  - Wired optional `service pod_xow /vendor/bin/xow` auto-start into both `init.pod.wifi.rc` files when `/vendor/bin/xow` is present.
 - **Low-Latency Streaming Boot Tuning & Xbox Elite 2 Keylayouts (`system/init/init.pod.wifi.rc`, `device/mersive/sp8096/`):**
   - Persisted `tcp_low_latency=1`, `vendor.vidc.debug.turbo=1`, and `iw dev wlan0 set power_save off` on boot for low-jitter cloud/local game streaming.
   - Added Xbox Elite Series 2 USB keylayout (`Vendor_045e_Product_0b00.kl`) and synced into `device/mersive/sp8096/configs/` + `device.mk`.
