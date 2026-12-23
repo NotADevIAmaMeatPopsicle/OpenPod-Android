@@ -12,11 +12,11 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/product_launched_with_m.mk)
 # TV-appropriate Dalvik heap for 4 GB RAM
 $(call inherit-product, frameworks/native/build/tablet-10in-xhdpi-2048-dalvik-heap.mk)
 
-# Display: 1080p TV UI, 320 dpi (xhdpi TV standard, as OpenPod uses today)
+# Display: 1080p Android TV UI, 213 dpi (tvdpi Android TV standard)
 TARGET_SCREEN_HEIGHT := 1080
 TARGET_SCREEN_WIDTH := 1920
 PRODUCT_PROPERTY_OVERRIDES += \
-    ro.sf.lcd_density=320
+    ro.sf.lcd_density=213
 
 # Storage: Pod eMMC fstab (7464900.sdhci), replaces the G5 UFS one.
 # (No ramdisk copy: the working OpenPod boot ramdisk has none; first stage is unchanged.)
@@ -57,7 +57,8 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PROPERTY_OVERRIDES += \
     persist.speaker.prot.enable=false \
     persist.vendor.audio.speaker.prot.enable=false \
-    vendor.audio.offload.passthrough=true
+    vendor.audio.offload.passthrough=true \
+    ro.config.media_vol_default=15
 
 # Media: 4K60 AVC / 4K30 VP9 performance points, Venus perf mode
 PRODUCT_COPY_FILES += \
@@ -79,11 +80,9 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/wifi/p2p_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/p2p_supplicant_overlay.conf
 
 # Bluetooth: QCA6174A "rome" over UART
-# ROM build TODO (AConfig Bluetooth APEX flags): enable
-#   com.android.bluetooth.flags.hogp_reconnection=true
-#   com.android.bluetooth.flags.le_enc_on_reconnection=true
-# so BLE HID-over-GATT controllers (Xbox Elite 2 / Series X|S) remain in
-# Shadow le accept list and re-encrypt cleanly after transient 0x3e RF drops.
+# scripts/sync.sh installs configs/aconfig/hogp_reconnection_flag_values.textproto
+# into build/release/aconfig/bp1a/com.android.bluetooth.flags/ so BLE HID-over-GATT
+# controllers (Xbox Elite 2 / Series X|S) auto-reconnect after transient 0x3e RF drops.
 PRODUCT_PROPERTY_OVERRIDES += \
     qcom.bluetooth.soc=rome \
     persist.vendor.qcom.bluetooth.soc=rome \
@@ -101,6 +100,12 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.hdmi.wake_on_hotplug=true \
     ro.hdmi.set_menu_language=false \
     persist.sys.hdmi.keep_awake=false
+
+# Native OpenPod TV Settings app (HDMI mode, CEC, Private DNS, live HW monitor, power menu)
+PRODUCT_PACKAGES += \
+    OpenPodSettings
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/OpenPodSettings/privapp-permissions-openpod.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/privapp-permissions-openpod.xml
 
 # Xbox Bluetooth and USB controller keylayouts
 PRODUCT_COPY_FILES += \

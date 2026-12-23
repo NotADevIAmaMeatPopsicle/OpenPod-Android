@@ -29,5 +29,12 @@ apply_once() {
 
 apply_once hardware/qcom-caf/msm8996/audio     "$DEVICE_DIR/patches/0001-hal-hdmi-edid-driven-multichannel-mixer-output.patch"
 apply_once hardware/qcom-caf/msm8996/display     "$DEVICE_DIR/patches/0001-sdm-hdmi-prefer-modes-at-50Hz-or-more.patch"
+apply_once hardware/qcom-caf/msm8996/display     "$DEVICE_DIR/patches/0002-sdm-hdmi-primary-when-connected.patch"
+apply_once packages/apps/TvSettings              "$DEVICE_DIR/patches/0001-tvsettings-show-resolution-without-boot-display-mode.patch"
+
+# Enable Android 15 Bluetooth HOGP auto-reconnect flag in bp1a
+mkdir -p "$SRC_DIR/build/release/aconfig/bp1a/com.android.bluetooth.flags"
+cp "$DEVICE_DIR/configs/aconfig/hogp_reconnection_flag_values.textproto" \
+    "$SRC_DIR/build/release/aconfig/bp1a/com.android.bluetooth.flags/hogp_reconnection_flag_values.textproto"
 
 echo "SYNC_DONE $(date -Is)"
