@@ -57,8 +57,7 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PROPERTY_OVERRIDES += \
     persist.speaker.prot.enable=false \
     persist.vendor.audio.speaker.prot.enable=false \
-    vendor.audio.offload.passthrough=true \
-    ro.config.media_vol_default=15
+    vendor.audio.offload.passthrough=true
 
 # Media: 4K60 AVC / 4K30 VP9 performance points, Venus perf mode
 PRODUCT_COPY_FILES += \
