@@ -26,7 +26,7 @@ Download or extract these upstream inputs into a local working directory (e.g. `
 2. **System & recovery donor:** Official **LineageOS 22.2** ZIP for **LG G5 (`h850`)**. Extract `system.img`, the boot ramdisk (`h850-boot-ramdisk.raw`), and the recovery ramdisk (`h850-recovery-ramdisk.raw`) into `$POD_WORK` / `$POD_DONOR_DIR`.
 3. **QCA6174A Wi-Fi & BT HAL donor:** Official **LineageOS 22.2** ZIP for **Xiaomi Mi 5 (`gemini`)**. Extract QTI Wi-Fi/BT HALs using `system/scripts/extract-gemini-wifi-hal.sh` and `system/scripts/extract-gemini-bt-hal.sh`.
 4. **Upstream QCA6174A Wi-Fi firmware (`linux-firmware`):**
-   - `ath10k/QCA6174/hw3.0/firmware-6.bin` (`WLAN.RM.4.4.1-00309`) → install as `firmware-5.bin`
+   - `ath10k/QCA6174/hw3.0/firmware-6.bin` (`WLAN.RM.4.4.1-00309`) Ã¢â€ â€™ install as `firmware-5.bin`
    - `ath10k/QCA6174/hw3.0/board-2.bin` and `board.bin`
 5. **Your Pod's own stock `boot-backup.img`** (for boot header geometry/pagesize/cmdline reference).
 
@@ -80,3 +80,38 @@ bash /path/to/repo/system/scripts/patch-los22-pod-hals.sh
 ```
 
 This produces `$POD_OUT_DIR/pod-los22-system.simg` alongside `pod44-los22-boot-signed.img` and `pod44-los22-recovery-signed.img`, ready for `installer/flash-new-pod.ps1` or **OpenPod Patcher**.
+
+## Rev 3 native TV package check
+
+The source build uses OpenPodSettings module overrides to omit PrintSpooler and
+CameraExtensionsProxy. The Pod advertises neither printing nor camera support.
+The vendor makefile generator skips LG carrier network profiles and Verizon
+permission declarations, including three incorrect cellular feature flags.
+The SP8096 tree also excludes the LG camera effects, camera postprocessing
+firmware, PN548 NFC firmware, modem profiles, QCRIL database and radio daemon.
+It omits the CNE and DPM daemons that previously ran until boot completion.
+Keep the shared networking libraries, contacts and calendar providers,
+Setup Wizard, and APEX modules. IPACM retains its packaged init definition.
+
+On Rev 2 these exclusions matched 130 files totaling 53,492,836 bytes before
+compression. The actual size change depends on the build and image layout.
+The donor image patch scripts do not apply these source build exclusions.
+
+After a clean native build, check the staging tree from the LineageOS root
+before flashing. The checker also detects stale service references and requires
+exactly one IPACM service definition.
+
+```bash
+python3 device/mersive/sp8096/scripts/check-rev3.py "$OUT"
+```
+
+On the flashed Pod, verify that the following filters return no matches.
+
+```bash
+adb shell pm list packages -s | grep -E '^package:com[.]android[.](cameraextensions|printspooler)$'
+adb shell pm list features | grep 'com[.]verizon[.]hardware[.]telephony'
+```
+
+Check first-run setup, HOME and TV Settings navigation, app installation,
+Wi-Fi scans, Ethernet, controller input, HDMI audio and video after a cold boot.
+Review the crash buffer and ANR directory before release.

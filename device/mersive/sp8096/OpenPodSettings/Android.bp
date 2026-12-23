@@ -3,6 +3,12 @@ android_app {
     srcs: ["src/**/*.java"],
     resource_dirs: ["res"],
     manifest: "AndroidManifest.xml",
+    // The Pod has neither a camera HAL nor android.software.print.
+    // Exclude inherited app modules from this product's default image.
+    overrides: [
+        "CameraExtensionsProxy",
+        "PrintSpooler",
+    ],
     platform_apis: true,
     certificate: "platform",
     privileged: true,

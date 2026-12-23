@@ -285,9 +285,8 @@ bootmode=`getprop ro.bootmode`
 emmc_boot=`getprop ro.boot.emmc`
 case "$emmc_boot"
     in "true")
-        if [ "$bootmode" != "charger" ]; then # start rmt_storage and rfs_access
+        if [ "$bootmode" != "charger" ]; then
             start vendor.rmt_storage
-            start vendor.rfs_access
         fi
     ;;
 esac

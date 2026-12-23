@@ -2,13 +2,7 @@
 // Pod versions of msm8996-common files carry a ".sp8096" module name and the
 // stock filename; tools/gen-hardware-mk.py drops the msm8996-common originals.
 
-sh_binary {
-    name: "init.radio.sh",
-    src: "bin/init.radio.sh",
-    vendor: true,
-}
-
-// msm8996-common init.qcom.rc + OpenPod (sensors/qcamerasvr/loc_launcher disabled)
+// msm8996-common init.qcom.rc + OpenPod (sensors and loc_launcher disabled)
 // + batteryless eMMC writeback (dirty_ratio 15/5, expire 3000, writeback 500)
 prebuilt_etc {
     name: "init.qcom.rc.sp8096",
@@ -69,7 +63,7 @@ sh_binary {
     vendor: true,
 }
 
-// Unchanged copies of the remaining LineageOS msm8996-common rootdir files. The LG
+// Pod copies of the remaining LineageOS msm8996-common rootdir files. The LG
 // rootdir/Android.mk is no longer parsed (its Make install rules silently overrode the
 // Pod versions above), so sp8096 defines every init file itself.
 
@@ -77,7 +71,6 @@ sh_binary {
     name: "init.qcom.sh",
     src: "bin/init.qcom.sh",
     vendor: true,
-    required: ["init.radio.sh"],
 }
 
 sh_binary {

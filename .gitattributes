@@ -1,6 +1,9 @@
 * text=auto
+.gitattributes text eol=lf
 
 # Enforce LF on Linux/Android build scripts, init rc, patches, kernel sources, and CI
+*.mk     text eol=lf
+*.bp     text eol=lf
 *.sh     text eol=lf
 *.rc     text eol=lf
 *.patch  text eol=lf
