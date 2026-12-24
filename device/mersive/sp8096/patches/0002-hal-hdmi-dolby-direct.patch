@@ -1,0 +1,54 @@
+diff --git a/hal/audio_extn/passthru.c b/hal/audio_extn/passthru.c
+index 78bcde1..7b933d1 100644
+--- a/hal/audio_extn/passthru.c
++++ b/hal/audio_extn/passthru.c
+@@ -577,10 +577,18 @@ bool audio_extn_passthru_is_supported_backend_edid_cfg(struct audio_device *adev
+         return false;
+     }
+ 
+-    /* Check if the sample rate supported */
+-    if (!platform_is_edid_supported_sample_rate(adev->platform,
+-                                       backend_cfg.sample_rate)) {
+-
++    /* E-AC-3 uses a four-times-rate IEC 61937 carrier. The sink advertises
++     * the encoded rate. Keep checking the actual carrier for other formats. */
++    unsigned int edid_rate = backend_cfg.sample_rate;
++    if ((out->format == AUDIO_FORMAT_E_AC3 ||
++         out->format == AUDIO_FORMAT_E_AC3_JOC) &&
++        out->compr_config.codec &&
++        out->compr_config.codec->compr_passthr == PASSTHROUGH &&
++        backend_cfg.sample_rate == 4 * out->sample_rate &&
++        platform_is_edid_supported_format(adev->platform, AUDIO_FORMAT_E_AC3))
++        edid_rate = out->sample_rate;
++
++    if (!platform_is_edid_supported_sample_rate(adev->platform, edid_rate)) {
+         ALOGE("%s: ERROR: Unsupported sample rate in passthru mode!!!"
+               " backend_samplerate - %d",
+               __func__, backend_cfg.sample_rate);
+diff --git a/hal/audio_hw.c b/hal/audio_hw.c
+index 902daaf..3239cdd 100644
+--- a/hal/audio_hw.c
++++ b/hal/audio_hw.c
+@@ -3048,6 +3048,8 @@ static int stop_output_stream(struct stream_out *out)
+         ALOGV("Disable passthrough , reset mixer to pcm");
+         /* NO_PASSTHROUGH */
+         out->compr_config.codec->compr_passthr = 0;
++        /* Re-evaluate the stream on restart after clearing compr_passthr. */
++        out->is_iec61937_info_available = false;
+         audio_extn_passthru_on_stop(out);
+         audio_extn_dolby_set_dap_bypass(adev, DAP_STATE_ON);
+     }
+@@ -4706,7 +4708,12 @@ static ssize_t out_write(struct audio_stream_out *stream, const void *buffer,
+                 }
+             }
+ 
+-            if ((channels < (int)audio_channel_count_from_out_mask(out->channel_mask)) &&
++            /* Dolby's encoded channel count is not its HDMI carrier width.
++             * The existing backend EDID check validates the carrier below. */
++            if (out->format != AUDIO_FORMAT_AC3 &&
++                out->format != AUDIO_FORMAT_E_AC3 &&
++                out->format != AUDIO_FORMAT_E_AC3_JOC &&
++                (channels < (int)audio_channel_count_from_out_mask(out->channel_mask)) &&
+                 (out->compr_config.codec->compr_passthr == PASSTHROUGH) &&
+                 (out->is_iec61937_info_available == true)) {
+                     ALOGE("%s: ERROR: Unsupported channel config in passthrough mode", __func__);

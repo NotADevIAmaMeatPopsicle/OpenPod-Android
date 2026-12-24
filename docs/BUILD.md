@@ -39,7 +39,7 @@ export POD_KERNEL_SRC="$POD_WORK/android_kernel_lge_msm8996"
 export POD_OUT="$POD_WORK/build-pod-minimal"
 export POD_JOBS="$(nproc)"
 
-# Apply Pod patches (0001..0002, 0013..0021 baseline + 0022..0028 HDMI-in / ADV7533 audio / QUAT_MI2S_TX; 0003..0012 were intermediate drafts and are not required) and copy shims
+# Apply the full ordered series through 0036, then copy the shims.
 cd "$POD_KERNEL_SRC"
 for p in /path/to/repo/kernel/patches/*.patch; do
   git apply "$p"
@@ -115,3 +115,30 @@ adb shell pm list features | grep 'com[.]verizon[.]hardware[.]telephony'
 Check first-run setup, HOME and TV Settings navigation, app installation,
 Wi-Fi scans, Ethernet, controller input, HDMI audio and video after a cold boot.
 Review the crash buffer and ANR directory before release.
+
+## Rev 4 HDMI wake and Dolby passthrough
+
+Use the complete kernel patch series and the native SP8096 Android build together.
+The kernel patches 0032 through 0036 select the compressed HDMI topology, record
+spinlock stacks before watchdog resets, preserve hot-plug detection during
+display sleep, defer MDSS interrupt activation until the handler is ready, and
+skip duplicate Dolby drains and flushes after a successful drain with no new data.
+
+Run `device/mersive/sp8096/scripts/sync.sh` before the native build. It applies
+the Dolby HAL patch after the HDMI PCM patch. The device tree supplies the
+`hdmi_dolby` policy route for nonblocking compressed playback. The donor image
+scripts use a separate HAL and policy. The hot-plug script defaults content
+frame-rate matching to off only when the user has no saved preference.
+
+Test after a cold boot with surround output set to Auto. Check HDMI wake and
+reconnection, then play 48 kHz 5.1 AC-3 and E-AC-3 and verify the receiver
+produces sound. Check pause, flush, resume and release. Confirm the encoded
+HDMI route in `dumpsys media.audio_flinger` and check the kernel log for
+`ADSP_ENOTREADY`, opcode 68558 and watchdog barks. Repeat with stereo PCM
+and a sink that lacks Dolby support.
+
+The Rev 3 hardware tests used a temporary kernel diagnostic and a locally
+patched HAL binary. Validate the source-built Rev 4 HAL on hardware, including
+stream restart, other sample rates, JOC and multichannel PCM. The office TV
+tests covered 48 kHz 5.1 AC-3 and E-AC-3. Confirm the original TV and AVR
+chain separately.

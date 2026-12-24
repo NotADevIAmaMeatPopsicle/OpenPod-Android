@@ -1,0 +1,25 @@
+--- a/drivers/video/fbdev/msm/mdss_hdmi_tx.c
++++ b/drivers/video/fbdev/msm/mdss_hdmi_tx.c
+@@ -3625,7 +3625,10 @@
+ 	hdmi_ctrl->use_bt2020 = false;
+ 	hdmi_ctrl->curr_hdr_state = HDR_DISABLE;
+ 
+-	if (hdmi_ctrl->hpd_off_pending || hdmi_ctrl->panel_suspend)
++	/* The always-on Pod still accepts HPD and CEC events during display
++	 * sleep. Only an explicit HPD disable may tear down that path. */
++	if (hdmi_ctrl->hpd_off_pending ||
++	    (hdmi_ctrl->panel_suspend && !hdmi_ctrl->hpd_feature_on))
+ 		hdmi_tx_hpd_off(hdmi_ctrl);
+ 
+ 	if (hdmi_ctrl->hdmi_tx_hpd_done)
+@@ -4531,8 +4534,8 @@
+ 	if (!hdmi_ctrl->hpd_feature_on)
+ 		goto end;
+ 
+-	if (!hdmi_ctrl->hpd_state && !hdmi_ctrl->panel_power_on)
+-		hdmi_tx_hpd_off(hdmi_ctrl);
++	/* Keep HPD armed when the sink is absent. Otherwise subsequent
++	 * CONNECT work exits early because hpd_initialized was cleared. */
+ 
+ 	if (hdmi_tx_is_cec_wakeup_en(hdmi_ctrl))
+ 		hdmi_ctrl->mdss_util->enable_wake_irq(&hdmi_tx_hw);

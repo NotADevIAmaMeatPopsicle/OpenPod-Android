@@ -1,0 +1,22 @@
+diff --git a/kernel/locking/spinlock_debug.c b/kernel/locking/spinlock_debug.c
+index 989991f..7d3cb80 100644
+--- a/kernel/locking/spinlock_debug.c
++++ b/kernel/locking/spinlock_debug.c
+@@ -67,6 +67,8 @@ static void spin_dump(raw_spinlock_t *lock, const char *msg)
+ 		owner ? task_pid_nr(owner) : -1,
+ 		READ_ONCE(lock->owner_cpu));
+ #ifdef CONFIG_DEBUG_SPINLOCK_BITE_ON_BUG
++	/* Preserve the waiting CPU's stack in ramoops before the forced reset. */
++	dump_stack();
+ 	msm_trigger_wdog_bite();
+ #elif defined(CONFIG_DEBUG_SPINLOCK_PANIC_ON_BUG)
+ 	BUG();
+@@ -175,6 +177,8 @@ static void rwlock_bug(rwlock_t *lock, const char *msg)
+ 		msg, raw_smp_processor_id(), current->comm,
+ 		task_pid_nr(current), lock);
+ #ifdef CONFIG_DEBUG_SPINLOCK_BITE_ON_BUG
++	/* Preserve the waiting CPU's stack in ramoops before the forced reset. */
++	dump_stack();
+ 	msm_trigger_wdog_bite();
+ #elif defined(CONFIG_DEBUG_SPINLOCK_PANIC_ON_BUG)
+ 	BUG();

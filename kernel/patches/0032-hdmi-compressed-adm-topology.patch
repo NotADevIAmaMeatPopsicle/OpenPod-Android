@@ -1,0 +1,19 @@
+diff --git a/sound/soc/msm/qdsp6v2/q6adm.c b/sound/soc/msm/qdsp6v2/q6adm.c
+index fa629bb6..5ac20159 100644
+--- a/sound/soc/msm/qdsp6v2/q6adm.c
++++ b/sound/soc/msm/qdsp6v2/q6adm.c
+@@ -2892,6 +2892,14 @@ int adm_open(int port_id, int path, int rate, int channel_mode, int topology,
+ 	int copp_idx = -1;
+ 	int tmp_port = q6audio_get_port_id(port_id);
+ 
++	/* The Pod has no ACDB compressed HDMI topology. The DSP rejects
++	 * NULL_COPP_TOPOLOGY for compressed RX with ADSP_EUNSUPPORTED.
++	 * Leave PCM, explicit calibration and other backends unchanged.
++	 */
++	if (port_id == HDMI_RX && path == ADM_PATH_COMPRESSED_RX &&
++	    topology == NULL_COPP_TOPOLOGY)
++		topology = COMPRESSED_PASSTHROUGH_DEFAULT_TOPOLOGY;
++
+ 	pr_debug("%s:port %#x path:%d rate:%d mode:%d perf_mode:%d,topo_id %d\n",
+ 		 __func__, port_id, path, rate, channel_mode, perf_mode,
+ 		 topology);

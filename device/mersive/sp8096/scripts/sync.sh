@@ -28,6 +28,7 @@ apply_once() {
 }
 
 apply_once hardware/qcom-caf/msm8996/audio     "$DEVICE_DIR/patches/0001-hal-hdmi-edid-driven-multichannel-mixer-output.patch"
+apply_once hardware/qcom-caf/msm8996/audio     "$DEVICE_DIR/patches/0002-hal-hdmi-dolby-direct.patch"
 apply_once hardware/qcom-caf/msm8996/display     "$DEVICE_DIR/patches/0001-sdm-hdmi-prefer-modes-at-50Hz-or-more.patch"
 apply_once hardware/qcom-caf/msm8996/display     "$DEVICE_DIR/patches/0002-sdm-hdmi-primary-when-connected.patch"
 apply_once packages/apps/TvSettings              "$DEVICE_DIR/patches/0001-tvsettings-show-resolution-without-boot-display-mode.patch"

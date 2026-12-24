@@ -1,0 +1,91 @@
+diff --git a/sound/soc/msm/qdsp6v2/msm-compress-q6-v2.c b/sound/soc/msm/qdsp6v2/msm-compress-q6-v2.c
+index 59b4bd14..3d250c33 100644
+--- a/sound/soc/msm/qdsp6v2/msm-compress-q6-v2.c
++++ b/sound/soc/msm/qdsp6v2/msm-compress-q6-v2.c
+@@ -162,6 +162,8 @@ struct msm_compr_audio {
+ 	uint32_t byte_offset;
+ 	uint64_t copied_total; /* bytes consumed by DSP */
+ 	uint64_t bytes_received; /* from userspace */
++	uint64_t last_drain_bytes;
++	bool drain_completed;
+ 	uint64_t bytes_sent; /* to DSP */
+ 
+ 	uint64_t received_total; /* bytes received from DSP */
+@@ -2310,6 +2312,9 @@ static int msm_compr_trigger(struct snd_compr_stream *cstream, int cmd)
+ 	int bytes_to_write;
+ 	unsigned long flags;
+ 	int stream_id;
++	uint64_t drain_bytes;
++	bool dolby_passthrough = prtd->compr_passthr != LEGACY_PCM &&
++		(prtd->codec == FORMAT_AC3 || prtd->codec == FORMAT_EAC3);
+ 	uint32_t stream_index;
+ 	uint16_t bits_per_sample = 16;
+ 
+@@ -2402,20 +2407,25 @@ static int msm_compr_trigger(struct snd_compr_stream *cstream, int cmd)
+ 		}
+ 		prtd->last_buffer = 0;
+ 		prtd->cmd_ack = 0;
+-		if (!prtd->gapless_state.gapless_transition) {
++		if (prtd->gapless_state.gapless_transition) {
++			prtd->first_buffer = 0;
++		} else if (dolby_passthrough && prtd->drain_completed &&
++			   prtd->bytes_received == prtd->last_drain_bytes) {
++			pr_debug("%s: Dolby stream already flushed after drain\n",
++				 __func__);
++		} else {
+ 			pr_debug("issue CMD_FLUSH stream_id %d\n", stream_id);
+ 			spin_unlock_irqrestore(&prtd->lock, flags);
+ 			q6asm_stream_cmd(
+ 				prtd->audio_client, CMD_FLUSH, stream_id);
+ 			spin_lock_irqsave(&prtd->lock, flags);
+-		} else {
+-			prtd->first_buffer = 0;
+ 		}
+ 		/* FIXME. only reset if flush was successful */
+ 		prtd->byte_offset  = 0;
+ 		prtd->copied_total = 0;
+ 		prtd->app_pointer  = 0;
+ 		prtd->bytes_received = 0;
++		prtd->drain_completed = false;
+ 		prtd->bytes_sent = 0;
+ 		prtd->marker_timestamp = 0;
+ 
+@@ -2459,6 +2469,13 @@ static int msm_compr_trigger(struct snd_compr_stream *cstream, int cmd)
+ 			spin_unlock_irqrestore(&prtd->lock, flags);
+ 			break;
+ 		}
++		/* Android can request full drain after a completed early drain. */
++		if (dolby_passthrough && prtd->drain_completed &&
++		    prtd->bytes_received == prtd->last_drain_bytes) {
++			pr_debug("%s: Dolby stream already drained\n", __func__);
++			spin_unlock_irqrestore(&prtd->lock, flags);
++			break;
++		}
+ 		if (prtd->bytes_received > prtd->copied_total) {
+ 			pr_debug("%s: wait till all the data is sent to dsp\n",
+ 				__func__);
+@@ -2583,6 +2600,7 @@ static int msm_compr_trigger(struct snd_compr_stream *cstream, int cmd)
+ 		*/
+ 		prtd->gapless_state.set_next_stream_id = false;
+ 		prtd->gapless_state.gapless_transition = 0;
++		drain_bytes = prtd->bytes_received;
+ 		pr_debug("%s:CMD_EOS stream_id %d\n", __func__, ac->stream_id);
+ 
+ 		prtd->eos_ack = 0;
+@@ -2660,7 +2678,15 @@ static int msm_compr_trigger(struct snd_compr_stream *cstream, int cmd)
+ 
+ 			pr_debug("%s:issue CMD_FLUSH ac->stream_id %d",
+ 					      __func__, ac->stream_id);
+-			q6asm_stream_cmd(ac, CMD_FLUSH, ac->stream_id);
++			if (!q6asm_stream_cmd(ac, CMD_FLUSH, ac->stream_id)) {
++				spin_lock_irqsave(&prtd->lock, flags);
++				if (dolby_passthrough && atomic_read(&prtd->start) &&
++				    !prtd->cmd_interrupt) {
++					prtd->last_drain_bytes = drain_bytes;
++					prtd->drain_completed = true;
++				}
++				spin_unlock_irqrestore(&prtd->lock, flags);
++			}
+ 
+ 			q6asm_run_nowait(prtd->audio_client, 0, 0, 0);
+ 		}

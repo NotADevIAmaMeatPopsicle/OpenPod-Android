@@ -1,0 +1,24 @@
+diff --git a/drivers/video/fbdev/msm/mdss_mdp.c b/drivers/video/fbdev/msm/mdss_mdp.c
+index c4f831d5..e33bc552 100644
+--- a/drivers/video/fbdev/msm/mdss_mdp.c
++++ b/drivers/video/fbdev/msm/mdss_mdp.c
+@@ -1853,13 +1853,18 @@ static int mdss_mdp_irq_clk_setup(struct mdss_data_type *mdata)
+ 
+ 	pr_debug("max mdp clk rate=%d\n", mdata->max_mdp_clk_rate);
+ 
++	/*
++	 * Display interrupts can arrive during handoff. Keep the line
++	 * masked until mdss_enable_irq() arms the initialized handler.
++	 */
++	irq_set_status_flags(mdss_mdp_hw.irq_info->irq, IRQ_NOAUTOEN);
+ 	ret = devm_request_irq(&mdata->pdev->dev, mdss_mdp_hw.irq_info->irq,
+ 				mdss_irq_handler, 0x0, "MDSS", mdata);
++	irq_clear_status_flags(mdss_mdp_hw.irq_info->irq, IRQ_NOAUTOEN);
+ 	if (ret) {
+ 		pr_err("mdp request_irq() failed!\n");
+ 		return ret;
+ 	}
+-	disable_irq(mdss_mdp_hw.irq_info->irq);
+ 
+ 	mdata->fs = devm_regulator_get(&mdata->pdev->dev, "vdd");
+ 	if (IS_ERR_OR_NULL(mdata->fs)) {

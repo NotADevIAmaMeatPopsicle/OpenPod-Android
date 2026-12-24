@@ -2,6 +2,12 @@
 # Auto-enable external HDMI displays on boot, hot-plug, or TV input switch.
 # Reads switch/hdmi/state (silent) when present, falling back to fb1/connected.
 
+# A refresh switch can power-cycle MDSS mid-stream and stall HDMI audio.
+# Default to a stable mode, preserving an explicit TvSettings preference.
+if [ "$(/system/bin/settings get secure match_content_frame_rate)" = null ]; then
+    /system/bin/settings put secure match_content_frame_rate 0
+fi
+
 last_conn=""
 ticks=0
 
