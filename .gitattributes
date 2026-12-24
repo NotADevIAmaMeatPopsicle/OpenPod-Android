@@ -16,5 +16,8 @@
 *.yaml   text eol=lf
 *.md     text eol=lf
 
+# Git archive on Windows must preserve LF for the complete Android device tree.
+device/mersive/sp8096/** text=auto eol=lf
+
 # Windows PowerShell scripts
 *.ps1    text eol=crlf
