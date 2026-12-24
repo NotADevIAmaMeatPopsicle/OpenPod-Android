@@ -46,6 +46,16 @@ scripts/config --file "$POD_OUT/.config" \
   -d QCA_CLD_WLAN -d CNSS -d CNSS_UTILS -d CNSS_CRYPTO \
   -m MAC80211 -e MAC80211_RC_MINSTREL -e MAC80211_RC_MINSTREL_HT -m ATH_COMMON -e ATH_CARDS -m ATH10K -m ATH10K_PCI \
   --set-str LOCALVERSION -podmin
+# Optional telemetry experiment. GPIO tracing changes the GPIO symbol CRCs
+# expected by the existing Bluetooth power module.
+if [ "${POD_BPF_TRACE:-0}" = 1 ]; then
+  scripts/config --file "$POD_OUT/.config" \
+    -e FTRACE -e KPROBES -e KPROBE_EVENT -e BPF_EVENTS -d TRACING_EVENTS_GPIO
+fi
 make O="$POD_OUT" olddefconfig
+if [ "${POD_BPF_TRACE:-0}" = 1 ]; then
+  grep -qx 'CONFIG_BPF_EVENTS=y' "$POD_OUT/.config"
+  grep -qx '# CONFIG_TRACING_EVENTS_GPIO is not set' "$POD_OUT/.config"
+fi
 make O="$POD_OUT" -j"$POD_JOBS" KCFLAGS="-Wno-error" Image.gz modules
 sha256sum "$POD_OUT/arch/arm64/boot/Image.gz" "$POD_OUT/drivers/net/wireless/ath/ath10k/ath10k_pci.ko"

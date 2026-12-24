@@ -1,0 +1,46 @@
+diff --git a/drivers/video/fbdev/msm/mdss_cec_core.c b/drivers/video/fbdev/msm/mdss_cec_core.c
+index ab7a8056..04b9679b 100644
+--- a/drivers/video/fbdev/msm/mdss_cec_core.c
++++ b/drivers/video/fbdev/msm/mdss_cec_core.c
+@@ -723,7 +723,9 @@ static ssize_t cec_wta_msg(struct device *dev,
+ 	}
+ 	ret = cec_msg_send(ctl, msg);
+ 	if (ret) {
+-		pr_err("cec_msg_send failed\n");
++		/* The transmitter already reports the outcome of a NACK. */
++		if (ret != -ENXIO)
++			pr_err("cec_msg_send failed: %zd\n", ret);
+ 		goto end;
+ 	}
+ 
+diff --git a/drivers/video/fbdev/msm/mdss_hdmi_cec.c b/drivers/video/fbdev/msm/mdss_hdmi_cec.c
+index 5fe3f710..a181124f 100644
+--- a/drivers/video/fbdev/msm/mdss_hdmi_cec.c
++++ b/drivers/video/fbdev/msm/mdss_hdmi_cec.c
+@@ -89,6 +89,9 @@ static int hdmi_cec_msg_send(void *data, struct cec_msg *msg)
+ 	frame_type = (msg->recvr_id == 15 ? BIT(0) : 0);
+ 	if (msg->retransmit > 0 && msg->retransmit < RETRANSMIT_MAX_NUM)
+ 		frame_retransmit = msg->retransmit;
++	else if (msg->frame_size == 1)
++		/* Discovery polls usually target an unused logical address. */
++		frame_retransmit = 1;
+ 
+ 	frame_retransmit = (frame_retransmit & 0xF) << 4;
+ 	DSS_REG_W(io, HDMI_CEC_RETRANSMIT, BIT(0) | frame_retransmit);
+@@ -132,7 +135,15 @@ static int hdmi_cec_msg_send(void *data, struct cec_msg *msg)
+ 	spin_lock_irqsave(&cec_ctrl->lock, flags);
+ 	if (cec_ctrl->cec_msg_wr_status == CEC_STATUS_WR_ERROR) {
+ 		rc = -ENXIO;
+-		DEV_ERR("%s: msg write failed.\n", __func__);
++		/* A negative poll is a normal discovery result. Return it to
++		 * userspace so address allocation still sees the missing peer.
++		 */
++		if (msg->frame_size == 1)
++			DEV_DBG("%s: poll %x -> %x failed\n", __func__,
++				msg->sender_id, msg->recvr_id);
++		else
++			pr_warn_ratelimited("CEC TX failed %x -> %x opcode %02x\n",
++					    msg->sender_id, msg->recvr_id, msg->opcode);
+ 	} else {
+ 		DEV_DBG("%s: CEC write frame done (frame len=%d)", __func__,
+ 			msg->frame_size);

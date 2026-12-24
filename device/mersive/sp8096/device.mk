@@ -45,7 +45,8 @@ PRODUCT_PACKAGES += \
     ueventd.rc.sp8096 \
     init.pod.wifi.rc \
     pod-eth-mac.sh \
-    pod-hdmi-hotplug.sh
+    pod-hdmi-hotplug.sh \
+    pod-wifi-start.sh
 
 # Audio: HDMI routing (speaker = ADV7533 on SEC_MI2S_RX), EDID-driven multichannel
 # HDMI mixer (hdmi_multichannel + patched audio HAL), no phone speaker protection

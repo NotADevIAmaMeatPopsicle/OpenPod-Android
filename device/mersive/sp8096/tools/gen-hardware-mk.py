@@ -9,7 +9,7 @@ src = pathlib.Path(sys.argv[1]).read_text()
 # Whole sections that only make sense on the G5 phone
 DROP = {"Lineage Health",   # needs a battery; without one it never registers and
         # LineageOS ChargingControlController blocks system_server until the watchdog kills it
-        "Camera","Doze","Fingerprint","FlipFlap","Gesture Handler","GPS","IRSC","LiveDisplay",
+        "Camera","Doze","Fingerprint","FlipFlap","Gesture Handler","GPS","IPACM","IRSC","LiveDisplay",
         "NFC","RIL","Sensors","Telephony","Touchscreen","Dalvik"}
 # Single PRODUCT_PACKAGES / PRODUCT_COPY_FILES entries that sp8096 replaces with its own
 # (device.mk / vendor/mersive/sp8096 install the Pod versions)

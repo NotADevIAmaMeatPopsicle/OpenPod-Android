@@ -9,7 +9,14 @@ All notable changes to **OpenPod Android** (`SP8096` / Mersive Solstice Pod Gen3
 - Route Dolby Digital and Dolby Digital Plus through nonblocking HDMI offload. Validate the encoded rate against sink capabilities, select the compressed DSP topology and avoid duplicate drain and stop flushes.
 - Default content frame-rate matching to off on first use to prevent HDMI audio stalls during mode changes. Preserve explicit user settings.
 
+- Keep the framework camera service running on the camera-free Pod. Skip the two battery reads in the periodic thermal report for the verified LG donor build.
+- Shorten HDMI-CEC discovery retries and avoid duplicate error messages for unoccupied addresses. Distinguish a busy bus from a negative acknowledgment in the HAL.
+- Omit IPACM and its boot-time shutdown on hardware with IPA and RMNET IPA disabled.
+- Run native startup from a shell script and wait for IPv4 assignment before turning off Wi-Fi power saving. Bound the wait for offline Pods.
+
 ### Added
+- Add Rev 4 staging checks for stale IPACM files, camera shutdown, the native HDMI-CEC service and the Dolby policy route.
+- Add optional BPF tracing for diagnostic builds with GPIO tracing disabled to retain Bluetooth module compatibility.
 - **Native OpenPod Settings TV App & Android TV First-Boot Polish (`device/mersive/sp8096/`):**
   - Added privileged `OpenPodSettings` Android TV app (`device/mersive/sp8096/OpenPodSettings/`, with Android 15 `privapp-permissions-openpod.xml` allowlist) featuring a live hardware monitor (Kryo CPU/Adreno 530 clocks, board temperature, RAM, LAN IPs, `xow` status), one-click HDMI mode override (`persist.vendor.openpod.hdmi_mode`), granular HDMI-CEC toggles, Private DNS presets (AdGuard, Cloudflare, Quad9), and TV Power/Recovery/Bootloader actions.
   - Set default Android TV scaling to `ro.sf.lcd_density=213` (`tvdpi`, keeping `atv_base.mk`'s native `ro.config.media_vol_default=20` 100% TV volume) in `device/mersive/sp8096/device.mk`.

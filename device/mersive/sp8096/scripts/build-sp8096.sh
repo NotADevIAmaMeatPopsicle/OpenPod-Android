@@ -21,6 +21,14 @@ if [ -n "$CCACHE_DIR" ]; then
     ccache -M "${CCACHE_SIZE:-50G}" >/dev/null
 fi
 
+# Prepare a Pod-only copy of the known LG thermal engine in the local build
+# tree. Keep an untouched donor copy under OUT_DIR for regeneration.
+thermal=vendor/lge/msm8996-common/proprietary/vendor/bin/thermal-engine
+if [ -f "$thermal" ]; then
+    python3 device/mersive/sp8096/tools/patch-thermal-telemetry.py \
+        --prepare-build "$thermal" "${OUT_DIR:-out}/openpod/thermal-engine.original"
+fi
+
 source build/envsetup.sh >/dev/null
 lunch "$LUNCH_TARGET" >/dev/null
 echo "== START $(date -Is) target=$LUNCH_TARGET jobs=$JOBS"

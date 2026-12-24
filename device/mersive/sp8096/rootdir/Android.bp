@@ -63,6 +63,12 @@ sh_binary {
     vendor: true,
 }
 
+sh_binary {
+    name: "pod-wifi-start.sh",
+    src: "bin/pod-wifi-start.sh",
+    vendor: true,
+}
+
 // Pod copies of the remaining LineageOS msm8996-common rootdir files. The LG
 // rootdir/Android.mk is no longer parsed (its Make install rules silently overrode the
 // Pod versions above), so sp8096 defines every init file itself.

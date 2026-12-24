@@ -160,12 +160,16 @@ public:
                     n = write(fd, &m, sizeof(m));
                     err = errno;
                     close(fd);
+                } else {
+                    return SendMessageResult::FAIL;
                 }
             }
         }
         if (n == static_cast<ssize_t>(sizeof(m))) return SendMessageResult::SUCCESS;
-        if (err == EBUSY) return SendMessageResult::BUSY;
-        return SendMessageResult::NACK;
+        if (n >= 0) return SendMessageResult::FAIL;
+        if (err == EBUSY || err == EAGAIN) return SendMessageResult::BUSY;
+        if (err == ENXIO) return SendMessageResult::NACK;
+        return SendMessageResult::FAIL;
     }
 
     Return<void> setCallback(const sp<IHdmiCecCallback>& callback) override {

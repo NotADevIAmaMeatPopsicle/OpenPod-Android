@@ -39,7 +39,7 @@ export POD_KERNEL_SRC="$POD_WORK/android_kernel_lge_msm8996"
 export POD_OUT="$POD_WORK/build-pod-minimal"
 export POD_JOBS="$(nproc)"
 
-# Apply the full ordered series through 0036, then copy the shims.
+# Apply the full ordered series through 0037, then copy the shims.
 cd "$POD_KERNEL_SRC"
 for p in /path/to/repo/kernel/patches/*.patch; do
   git apply "$p"
@@ -116,10 +116,57 @@ Check first-run setup, HOME and TV Settings navigation, app installation,
 Wi-Fi scans, Ethernet, controller input, HDMI audio and video after a cold boot.
 Review the crash buffer and ANR directory before release.
 
+## Rev 4 camera and thermal services
+
+Keep the framework camera service running with zero camera providers. Stopping
+it at boot makes Android retry its camera callbacks every second. Verify with
+`adb shell dumpsys media.camera` and check the `CameraManagerGlobal` log.
+
+The native build script adapts the known LG thermal engine in the local vendor
+tree and saves its original under `OUT_DIR/openpod/thermal-engine.original`.
+The helper accepts only the tested donor hash and keeps the board sensor
+readings and thermal mitigation rules intact. The raw vendor executable must
+stay outside version control. Check that the CPU and GPU board rules load and
+that the once-per-minute monitor reports three temperatures. A separate
+startup check for `battery/system_temp_level` remains.
+
+## Kernel compatibility checks
+
+The experimental `POD_BPF_TRACE=1` option enables BPF tracepoints in the
+diagnostic kernel. Keep GPIO event tracing off to preserve the existing
+Bluetooth power module's symbol versions. Rebuild modules with the kernel
+and test the image in RAM before deployment. Confirm that Bluetooth starts
+and check `/sys/fs/bpf` for the GPU and CPU time programs. Loading a program
+does not establish that the corresponding hardware event exists.
+
+The 4.4 arm64 tree lacks userspace probe support and the BPF object information
+syscall. The Android uprobe statistics and object ID lookups still fail.
+Check networking separately under `/sys/fs/bpf/netd_shared`.
+
+The ext4 driver lacks fs-verity support and the Pod's data filesystem lacks
+the verity feature. Android cannot apply fs-verity to runtime-permission
+files. A RAM boot alone cannot enable a persistent filesystem feature.
+Keep the framework integrity checks enabled.
+
+## Rev 4 IPACM and HDMI-CEC
+
+The Pod device tree disables IPA and RMNET IPA. Rev 4 omits IPACM and its
+configuration, so init no longer starts it at post-fs-data and stops it at
+boot completion. Verify the staging tree with the Rev 4 option.
+
+```bash
+python3 device/mersive/sp8096/scripts/check-rev3.py "$OUT" --rev4
+```
+
+Patch 0037 limits retries for CEC discovery polls and keeps negative polls
+at debug level. The HAL still reports a NACK for an unoccupied address.
+Check the TV in `dumpsys hdmi_control`, verify One Touch Play, and check
+the kernel log for failed commands. Test again with an AVR connected.
+
 ## Rev 4 HDMI wake and Dolby passthrough
 
 Use the complete kernel patch series and the native SP8096 Android build together.
-The kernel patches 0032 through 0036 select the compressed HDMI topology, record
+The kernel patches 0032 through 0037 select the compressed HDMI topology, record
 spinlock stacks before watchdog resets, preserve hot-plug detection during
 display sleep, defer MDSS interrupt activation until the handler is ready, and
 skip duplicate Dolby drains and flushes after a successful drain with no new data.
@@ -142,3 +189,25 @@ patched HAL binary. Validate the source-built Rev 4 HAL on hardware, including
 stream restart, other sample rates, JOC and multichannel PCM. The office TV
 tests covered 48 kHz 5.1 AC-3 and E-AC-3. Confirm the original TV and AVR
 chain separately.
+
+## Rev 4 hardware checks before release
+
+Treat results from Rev 3 and temporary RAM kernels as component tests. Repeat
+the following checks on the actual Rev 4 system image and matching kernel.
+
+- Boot with Ethernet disconnected and a saved Wi-Fi network. Check association,
+  DHCP, the default route and a LAN transfer on wlan0. Check that
+  `iw dev wlan0 get power_save` reports off after the startup script exits.
+  Reconnect Ethernet and confirm that both interfaces and USB ADB recover.
+- Check first-run setup, launcher focus, UI scaling and the resolution picker.
+  Switch HDMI modes, restore Automatic and verify audio after reconnecting the TV.
+- Check HDMI sleep and wake with the TV present and absent. Confirm that CEC
+  discovery, One Touch Play and AVR volume control work on the intended setup.
+- Verify xow, Bluetooth HOGP reconnect and controller input. Test OpenPodSettings
+  controls, including Private DNS, and restore the previous preferences.
+- Play a sustained 4K hardware-decoded clip and verify HDR with a capable sink.
+  Check stereo and multichannel PCM, Dolby Digital, Dolby Digital Plus and
+  Atmos with the original TV and Bose receiver. Check for DSP errors after stop.
+- Check for crashes, ANRs, watchdogs and service restarts during extended use.
+  Confirm the camera service stays available and the thermal report keeps
+  reporting board temperatures. Record boot time and launcher responsiveness.
