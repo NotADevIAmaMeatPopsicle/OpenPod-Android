@@ -81,6 +81,74 @@ bash /path/to/repo/system/scripts/patch-los22-pod-hals.sh
 
 This produces `$POD_OUT_DIR/pod-los22-system.simg` alongside `pod44-los22-boot-signed.img` and `pod44-los22-recovery-signed.img`, ready for `installer/flash-new-pod.ps1` or **OpenPod Patcher**.
 
+---
+
+## 5. Building Rev 4 Native Android TV from Source (`device/mersive/sp8096/`)
+
+For a full source-built **LineageOS 22.2 Native Android TV** image (`lineage_sp8096-bp1a-userdebug`, Rev 4) with `OpenPodSettings`, native `android.hardware.tv.cec@1.0-service.sp8096`, Dolby Digital/Digital Plus HDMI passthrough, `hogp_reconnection=ENABLED`, patched thermal telemetry, `pod-wifi-start.sh`, and the 130-file LG phone debloat:
+
+1. **Install build dependencies** on Ubuntu 24.04 (64 GB RAM and ~400 GB free disk recommended; e.g. a temporary cloud builder with local NVMe + attached ext4 volume):
+   ```bash
+   sudo apt-get update
+   sudo apt-get install -y \
+     git git-lfs bc bison flex libssl-dev device-tree-compiler \
+     gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+     python3 python3-cryptography cpio gzip xz-utils e2fsprogs \
+     android-sdk-libsparse-utils ccache curl zip unzip rsync \
+     build-essential libncurses-dev zlib1g-dev libxml2-utils xsltproc \
+     fontconfig lz4 schedtool libelf-dev libtinfo6
+   curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo
+   chmod +x /usr/local/bin/repo
+   ```
+2. **Sync LineageOS 22.2 and apply SP8096 patches** (pulls `TheMuppets/proprietary_vendor_lge_*` via `pod-h850.xml`, applies all 5 SP8096 audio/display/TvSettings patches, and enables `hogp_reconnection=ENABLED`):
+   ```bash
+   export SRC_DIR=/path/to/los22
+   export REPO_ROOT=/path/to/OpenPod-Android
+   mkdir -p "$SRC_DIR"
+   bash "$REPO_ROOT/device/mersive/sp8096/scripts/sync.sh"
+   mkdir -p "$SRC_DIR/device/mersive"
+   cp -a "$REPO_ROOT/device/mersive/sp8096" "$SRC_DIR/device/mersive/sp8096"
+   ```
+3. **Populate `vendor/mersive/sp8096`** from your own donor/Pod files (QCA6174A `gemini` BT/Wi-Fi HALs, `ath10k` `QCA6174/hw3.0` firmware, matched `4.4.302-podmin+` kernel modules, and stock Pod `*_cal.acdb`):
+   ```bash
+   cd "$SRC_DIR"
+   bash device/mersive/sp8096/extract-files.sh \
+     --gemini-dir /path/to/gemini-vendor \
+     --ath10k-dir /path/to/ath10k-hw3.0 \
+     --modules-dir /path/to/matched-modules \
+     --acdb-dir /path/to/stock-acdbdata \
+     --out "$SRC_DIR/vendor/mersive/sp8096"
+   ```
+4. **Build `system.img` and `ramdisk.img` and run the Rev 4 staging checker:**
+   ```bash
+   cd "$SRC_DIR"
+   OUT_DIR=/path/to/out JOBS="$(nproc)" bash device/mersive/sp8096/scripts/build-sp8096.sh
+   python3 device/mersive/sp8096/scripts/check-rev3.py /path/to/out/target/product/sp8096 --rev4
+   ```
+5. **Pack and verify the signed Rev 4 `boot.img`:**
+   - **GZIP ramdisk required:** LineageOS 22.2 outputs `$OUT/ramdisk.img` compressed with **XZ** (`fd377a58`), while the Linux 4.4 Pod kernel requires **GZIP** (`1f8b0800`). Convert it first (`xz -dc "$OUT/ramdisk.img" | gzip -9 > ramdisk.gz`) or reuse the verified GZIP ramdisk from your Pod's working boot image. `pack-pod-boot.py` rejects non-GZIP ramdisks.
+   - **AOSP public test `verity.pk8`:** AOSP removed `verity.pk8` from `build/make/target/product/security/` in Android 14+. Fetch the public AOSP test key (for example from `LineageOS/android_build` branch `lineage-18.1`) and convert it to PEM:
+     ```bash
+     openssl pkcs8 -inform DER -nocrypt -in verity.pk8 -out verity.pem
+     ```
+   - **Check layout, pack, and verify before touching hardware:**
+     ```bash
+     EXTRA_CMDLINE="console=ttyMSM0,115200n8 earlycon=msm_serial_dm,0x075b0000 ignore_loglevel androidboot.selinux=permissive androidboot.boot_devices=soc/7464900.sdhci loop.max_part=7"
+     python3 "$REPO_ROOT/kernel/scripts/check-image-layout.py" "$IMG" "$DTB" --boot-header "$STOCK_BOOT"
+     VERITY_KEY=/path/to/verity.pem POD_EXTRA_CMDLINE="$EXTRA_CMDLINE" \
+       python3 -I "$REPO_ROOT/kernel/scripts/pack-pod-boot.py" \
+       "$IMG" "$DTB" "$STOCK_BOOT" "$RAMDISK_GZ" boot-unsigned.img pod44-rev4-boot-signed.img
+     python3 "$REPO_ROOT/kernel/scripts/verify-packed-diagnostic.py" \
+       pod44-rev4-boot-signed.img "$IMG" "$DTB" "$RAMDISK_GZ" "$STOCK_BOOT" \
+       --extra-cmdline "$EXTRA_CMDLINE"
+     ```
+   - **Always RAM-boot first:** Test every new boot image with `fastboot boot pod44-rev4-boot-signed.img` and confirm ADB, Wi-Fi, Bluetooth, and kernel modules before running `fastboot flash boot`.
+6. **Optional post-flash tuning on the Pod:**
+   - Hide the status-bar battery icon across non-TV apps: `adb shell settings put secure icon_blacklist battery`
+   - Set snappier `0.5x` TV UI animations: `adb shell settings put global window_animation_scale 0.5` (and `transition_animation_scale`, `animator_duration_scale`)
+   - After installing and signing into streaming apps, run ART AOT compilation immediately instead of waiting for overnight idle: `adb shell cmd package compile -m speed -f <package>`
+   - **Windows ADB tip:** Prefer network ADB (`adb connect <pod-ip>:5555`) for long backup/maintenance tasks; repeated `adb.exe` server restarts over USB on Windows can reset the Linux 4.4 `7600000.dwc3` gadget and trigger a `PS_HOLD` reboot.
+
 ## Rev 3 native TV package check
 
 The source build uses OpenPodSettings module overrides to omit PrintSpooler and

@@ -36,6 +36,13 @@ with open(dtb, "rb") as f:
 kernel = img_bytes + dtb_bytes  # Image.gz-dtb layout
 with open(rd_p, "rb") as f:
     ramdisk = f.read()
+if ramdisk[:2] != b"\x1f\x8b":
+    raise SystemExit(
+        f"ERROR: ramdisk {rd_p} is not gzip-compressed (magic {ramdisk[:4].hex()}). "
+        "The SP8096 Linux 4.4 kernel requires a gzip ramdisk (1f8b). "
+        "If using LineageOS 22.2's XZ-compressed $OUT/ramdisk.img, convert it first "
+        "with: xz -dc ramdisk.img | gzip -9 > ramdisk.gz"
+    )
 
 pad = lambda b: b + b"\0" * (-len(b) % psz)
 

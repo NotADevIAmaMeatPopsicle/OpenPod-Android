@@ -4,7 +4,12 @@ All notable changes to **OpenPod Android** (`SP8096` / Mersive Solstice Pod Gen3
 
 ## [Unreleased]
 
+## [Rev 4] - 2026-12-25
+
+Hardware-verified source-built **LineageOS 22.2 Native Android TV** (`lineage_sp8096-bp1a-userdebug`) on Linux `4.4.302-podmin+` (`0001`-`0037`): `73.19 s` clean eMMC boot, `0` crashes/ANRs, `0` HDMI-CEC discovery error spam, automatic Wi-Fi `power_save off` after DHCP, 4K60 VP9 hardware decode (`OMX.qcom.video.decoder.vp9`), and full streaming/gaming app validation.
+
 ### Fixed
+- Enforce GZIP ramdisk magic (`1f8b`) in `kernel/scripts/pack-pod-boot.py` so XZ-compressed LineageOS 22.2 `$OUT/ramdisk.img` files cannot be packed accidentally for the Linux 4.4 kernel, and preserve LF line endings for `device/mersive/sp8096/**` in `.gitattributes`.
 - Keep HDMI hot-plug detection armed during display sleep and defer MDSS IRQ activation until initialization completes. Preserve spinlock stack traces before a watchdog reset.
 - Route Dolby Digital and Dolby Digital Plus through nonblocking HDMI offload. Validate the encoded rate against sink capabilities, select the compressed DSP topology and avoid duplicate drain and stop flushes.
 - Default content frame-rate matching to off on first use to prevent HDMI audio stalls during mode changes. Preserve explicit user settings.
