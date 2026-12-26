@@ -16,6 +16,11 @@ All notable changes to **OpenPod Android** (`SP8096` / Mersive Solstice Pod Gen3
 - **Visible OOBE Bluetooth Pairing Skip Option (`device/mersive/sp8096/patches/0002-tvsettings-add-skip-button-in-oobe-bt-pairing.patch`, `scripts/sync.sh`, PR #18, credit `@birwin88`):**
   - Added a visible, focusable **Skip** option to `TvSettings` `AddAccessoryActivity` when launched during OOBE (`no_input_mode=true`) so users without a Bluetooth accessory can skip cleanly without waiting for the 90 s timeout.
 
+### Changed
+- **Fast Quiet Boot Default with `POD_VERBOSE_BOOT=1` Opt-In (`kernel/scripts/build-minimal-diagnostic.sh`, `pack-los22-boot.sh`, `pack-los22-recovery.sh`, `docs/BUILD.md`, PR #20, credit `@birwin88`):**
+  - Defaulted kernel cmdline to `quiet` (removing `earlycon` and `ignore_loglevel` serial console throttling) and disabled `CONFIG_IOMMU_IO_PGTABLE_FAST_SELFTEST` (~3.65 s selftest), cutting measured SP8096 cold boot from `72.2 s` to `51.3 s` (`-20.9 s`) while keeping UART warnings/panics, `pstore`/`ramoops`, `log_buf_len=4M`, and byte-identical `Module.symvers`.
+  - Added `POD_VERBOSE_BOOT=1` opt-in (and `POD_EXTRA_CMDLINE` override in packing scripts) to restore verbose serial bring-up logging on demand.
+
 ## [Rev 4] - 2026-12-25
 
 Hardware-verified source-built **LineageOS 22.2 Native Android TV** (`lineage_sp8096-bp1a-userdebug`) on Linux `4.4.302-podmin+` (`0001`-`0037`): `73.19 s` clean eMMC boot, `0` crashes/ANRs, `0` HDMI-CEC discovery error spam, automatic Wi-Fi `power_save off` after DHCP, 4K60 VP9 hardware decode (`OMX.qcom.video.decoder.vp9`), and full streaming/gaming app validation.
