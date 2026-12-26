@@ -1,0 +1,124 @@
+diff --git a/Settings/res/values/strings.xml b/Settings/res/values/strings.xml
+index f1579fc..8ff7d8a 100644
+--- a/Settings/res/values/strings.xml
++++ b/Settings/res/values/strings.xml
+@@ -695,6 +695,10 @@
+     <string name="accessories_add_accessibility_title">Bluetooth pairing.</string>
+     <!-- Description text for new accessories pairing screen. [CHAR LIMIT=150] -->
+     <string name="accessories_add_title">Searching for accessories&#8230;</string>
++    <!-- Title for the Skip action on OOBE Bluetooth pairing screen. [CHAR LIMIT=20] -->
++    <string name="accessories_add_skip">Skip</string>
++    <!-- Summary for the Skip action on OOBE Bluetooth pairing screen. [CHAR LIMIT=80] -->
++    <string name="accessories_add_skip_summary">Use HDMI-CEC, USB input, or pair later in Settings</string>
+     <!-- Description text for bluetooth device pairing instructions. [CHAR LIMIT=150] -->
+     <string name="accessories_add_bluetooth_inst">Before pairing your Bluetooth devices, make sure they\'re in pairing mode.</string>
+     <!-- Extra description text for bluetooth device pairing instructions. It is a placeholder to be overrode. -->
+diff --git a/Settings/src/com/android/tv/settings/accessories/AddAccessoryActivity.java b/Settings/src/com/android/tv/settings/accessories/AddAccessoryActivity.java
+index 2de357b..d5ed2b6 100644
+--- a/Settings/src/com/android/tv/settings/accessories/AddAccessoryActivity.java
++++ b/Settings/src/com/android/tv/settings/accessories/AddAccessoryActivity.java
+@@ -72,6 +72,7 @@ public class AddAccessoryActivity extends FragmentActivity
+             "com.android.tv.settings.accessories.PAIR_MENU_STATE_CHANGE";
+ 
+     public static final String INTENT_EXTRA_NO_INPUT_MODE = "no_input_mode";
++    public static final String ACTION_SKIP_PAIRING = "skip_pairing";
+ 
+     private static final int AUTOPAIR_COUNT = 10;
+ 
+@@ -120,6 +121,11 @@ public class AddAccessoryActivity extends FragmentActivity
+     private boolean mHwKeyDown;
+     private boolean mHwKeyDidSelect;
+     private boolean mNoInputMode;
++    private int mPrevDeviceCount = 0;
++
++    public boolean isNoInputMode() {
++        return mNoInputMode;
++    }
+ 
+     // Internal message handler
+     private final MessageHandler mMsgHandler = new MessageHandler();
+@@ -284,6 +290,7 @@ public class AddAccessoryActivity extends FragmentActivity
+             startBluetoothPairer();
+             // bluetooth devices list is empty at this point, clear preferences
+             // to avoid delayed animation jank
++            mPrevDeviceCount = 0;
+             mPreferenceFragment.clearList();
+         }
+ 
+@@ -346,6 +353,11 @@ public class AddAccessoryActivity extends FragmentActivity
+ 
+     public void onActionClicked(String address) {
+         cancelPairingCountdown();
++        if (ACTION_SKIP_PAIRING.equals(address)) {
++            stopBluetoothPairer();
++            finish();
++            return;
++        }
+         if (!mDone) {
+             btDeviceClicked(address);
+         }
+@@ -401,7 +413,8 @@ public class AddAccessoryActivity extends FragmentActivity
+             return;
+         }
+ 
+-        int prevNumDevices = screen.getPreferenceCount();
++        int prevNumDevices = mPrevDeviceCount;
++        mPrevDeviceCount = mBluetoothDevices.size();
+ 
+         mPreferenceFragment.updateList(mPreferenceFragment.getPreferenceScreen(),
+                 mBluetoothDevices, mCurrentTargetAddress, mCurrentTargetStatus, mCancelledAddress);
+@@ -417,15 +430,16 @@ public class AddAccessoryActivity extends FragmentActivity
+            }
+         }
+ 
+-        final boolean prevEmpty = (prevNumDevices == 0);
+-        if (prevEmpty != mBluetoothDevices.isEmpty()) {
++        final boolean prevEmpty = !mNoInputMode && (prevNumDevices == 0);
++        final boolean nowEmpty = !mNoInputMode && mBluetoothDevices.isEmpty();
++        if (prevEmpty != nowEmpty) {
+             TransitionManager.beginDelayedTransition(findViewById(R.id.content_frame));
+             rearrangeViews();
+         }
+     }
+ 
+     private void rearrangeViews() {
+-        final boolean empty = mBluetoothDevices.isEmpty();
++        final boolean empty = !mNoInputMode && mBluetoothDevices.isEmpty();
+ 
+         final View contentView = findViewById(R.id.content_fragment);
+         final ViewGroup.LayoutParams contentLayoutParams = contentView.getLayoutParams();
+diff --git a/Settings/src/com/android/tv/settings/accessories/AddAccessoryPreferenceFragment.java b/Settings/src/com/android/tv/settings/accessories/AddAccessoryPreferenceFragment.java
+index 31852b4..4b7c0c1 100644
+--- a/Settings/src/com/android/tv/settings/accessories/AddAccessoryPreferenceFragment.java
++++ b/Settings/src/com/android/tv/settings/accessories/AddAccessoryPreferenceFragment.java
+@@ -94,13 +94,30 @@ public class AddAccessoryPreferenceFragment extends BaseLeanbackPreferenceFragme
+             preference.setTitle(bt.getName());
+             screen.addPreference(preference);
+         }
++        if (getActivity() instanceof AddAccessoryActivity
++                && ((AddAccessoryActivity) getActivity()).isNoInputMode()) {
++            addSkipPreference(screen, themedContext);
++        }
+         setPreferenceScreen(screen);
+     }
+ 
++    private void addSkipPreference(PreferenceScreen screen, Context themedContext) {
++        final Preference skipPreference = new Preference(themedContext);
++        skipPreference.setKey(AddAccessoryActivity.ACTION_SKIP_PAIRING);
++        skipPreference.setTitle(R.string.accessories_add_skip);
++        skipPreference.setSummary(R.string.accessories_add_skip_summary);
++        screen.addPreference(skipPreference);
++    }
++
+     public void clearList() {
+         PreferenceScreen screen = getPreferenceScreen();
+         if (screen != null) {
+             screen.removeAll();
++            if (getActivity() instanceof AddAccessoryActivity
++                    && ((AddAccessoryActivity) getActivity()).isNoInputMode()) {
++                addSkipPreference(screen, getPreferenceManager().getContext());
++                setPreferenceScreen(screen);
++            }
+         }
+     }
+ 
