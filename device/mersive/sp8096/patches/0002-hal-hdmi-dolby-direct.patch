@@ -1,3 +1,17 @@
+diff --git a/hal/audio_extn/audio_extn.h b/hal/audio_extn/audio_extn.h
+index 1187642..3c3609d 100644
+--- a/hal/audio_extn/audio_extn.h
++++ b/hal/audio_extn/audio_extn.h
+@@ -728,9 +728,6 @@ typedef enum {
+     DAP_STATE_ON = 0,
+     DAP_STATE_BYPASS,
+ } dap_state;
+-#ifndef AUDIO_FORMAT_E_AC3_JOC
+-#define AUDIO_FORMAT_E_AC3_JOC  0x19000000UL
+-#endif
+ #ifndef AUDIO_FORMAT_DTS_LBR
+ #define AUDIO_FORMAT_DTS_LBR 0x1E000000UL
+ #endif
 diff --git a/hal/audio_extn/passthru.c b/hal/audio_extn/passthru.c
 index 78bcde1..7b933d1 100644
 --- a/hal/audio_extn/passthru.c

@@ -171,7 +171,7 @@ index fbee6a3..7d27712 100644
    void GetUnderScanConfig();
    static void GetDownscaleResolution(uint32_t primary_width, uint32_t primary_height,
 diff --git a/sdm/libs/hwc2/hwc_session.cpp b/sdm/libs/hwc2/hwc_session.cpp
-index 37952ec..246b523 100644
+index 37952ec..0b3f0b2 100644
 --- a/sdm/libs/hwc2/hwc_session.cpp
 +++ b/sdm/libs/hwc2/hwc_session.cpp
 @@ -174,13 +174,10 @@ int HWCSession::Init() {
@@ -224,7 +224,20 @@ index 37952ec..246b523 100644
    int status = 0;
    uint32_t primary_width = 0;
    uint32_t primary_height = 0;
-@@ -1709,10 +1712,12 @@ int HWCSession::CreateExternalDisplay(int disp, uint32_t primary_width,
+@@ -1560,7 +1563,11 @@ int HWCSession::HotPlugHandler(bool connected) {
+     if (hdmi_is_primary_) {
+       SCOPE_LOCK(locker_[HWC_DISPLAY_PRIMARY]);
+       if (!null_display_active_) {
+-        status = hwc_display_[HWC_DISPLAY_PRIMARY]->SetState(connected);
++        if (!connected) {
++          DLOGI("Keeping primary HDMI display alive on HPD disconnect for CEC");
++        } else {
++          status = hwc_display_[HWC_DISPLAY_PRIMARY]->SetState(connected);
++        }
+       } else {
+         // This cannot be avoided due to SurfaceFlinger design
+         // limitation in Android P.
+@@ -1709,10 +1716,12 @@ int HWCSession::CreateExternalDisplay(int disp, uint32_t primary_width,
      if (use_primary_res) {
        return  HWCDisplayExternal::Create(core_intf_, &buffer_allocator_, &callbacks_,
                                           primary_width, primary_height, qservice_,

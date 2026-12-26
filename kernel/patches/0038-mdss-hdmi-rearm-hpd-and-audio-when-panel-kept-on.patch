@@ -1,0 +1,22 @@
+--- a/drivers/video/fbdev/msm/mdss_hdmi_tx.c
++++ b/drivers/video/fbdev/msm/mdss_hdmi_tx.c
+@@ -2613,12 +2613,18 @@
+ 		hdmi_tx_update_hdr_info(hdmi_ctrl);
+ 
+ 		hdmi_tx_notify_events(hdmi_ctrl, hpd_state);
++		if (hdmi_ctrl->panel_power_on) {
++			hdmi_tx_send_audio_notification(hdmi_ctrl, true);
++			atomic_set(&hdmi_ctrl->notification_pending, 0);
++			complete_all(&hdmi_ctrl->notification_comp);
++		}
+ 
+ 	} else {
+ 		rc = hdmi_tx_notify_events(hdmi_ctrl, hpd_state);
+ 
+-		if (!rc && !hdmi_ctrl->panel_power_on) {
++		if (!rc) {
+ 			atomic_set(&hdmi_ctrl->notification_pending, 0);
++			complete_all(&hdmi_ctrl->notification_comp);
+ 			hdmi_tx_hpd_polarity_setup(hdmi_ctrl,
+ 					HPD_CONNECT_POLARITY);
+ 		}
