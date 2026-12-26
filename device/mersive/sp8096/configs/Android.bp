@@ -1,0 +1,7 @@
+prebuilt_usr_keylayout {
+    name: "Vendor_1d5a_Product_c081_sp8096.kl",
+    filename: "Vendor_1d5a_Product_c081.kl",
+    src: "Vendor_1d5a_Product_c081.kl",
+    vendor: true,
+    overrides: ["Vendor_1d5a_Product_c081.kl"],
+}

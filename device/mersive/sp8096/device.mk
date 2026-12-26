@@ -116,6 +116,10 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/Vendor_045e_Product_0b05.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Vendor_045e_Product_0b05.kl \
     $(LOCAL_PATH)/configs/Vendor_045e_Product_0b00.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Vendor_045e_Product_0b00.kl
 
+# Override LineageOS ATV's partial Vendor_1d5a_Product_c081.kl so BT air-mouse/keyboard remotes keep full QWERTY
+PRODUCT_PACKAGES += \
+    Vendor_1d5a_Product_c081_sp8096.kl
+
 # No modem: no RIL, no CNE; FRP on the Pod eMMC partition
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.radio.noril=yes \
