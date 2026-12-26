@@ -4,6 +4,18 @@ All notable changes to **OpenPod Android** (`SP8096` / Mersive Solstice Pod Gen3
 
 ## [Unreleased]
 
+### Fixed
+- **AVR HDMI Audio/HPD Recovery & CEC/Overlay Polish (`kernel/patches/0038`, `device/mersive/sp8096/`, PR #17, credit `@birwin88`):**
+  - Added `0038-mdss-hdmi-rearm-hpd-and-audio-when-panel-kept-on.patch` and updated `0002-sdm-hdmi-primary-when-connected.patch` to keep primary HDMI alive on HPD disconnect for CEC while re-arming `HPD_CONNECT_POLARITY` and re-sending HDMI audio notifications across AVR input switches.
+  - Set `config_cecPowerStateChangeOnActiveSourceLostNone_default=true` (avoiding unwanted standby on AVR/TV input bounces while keeping explicit TV `<Standby>`) and fixed `config_defaultPinnerServiceFiles` to pin `TvSystemUI.apk`.
+  - Guarded dead binder callbacks in `HdmiCec.cpp`, checked `fb1/hpd` on switch transitions, and removed the duplicate `AUDIO_FORMAT_E_AC3_JOC` macro in `0002-hal-hdmi-dolby-direct.patch`.
+- **Bluetooth Air-Mouse / Keyboard Remote QWERTY Support (`device/mersive/sp8096/configs/Vendor_1d5a_Product_c081.kl`, PR #19, credit `@birwin88`):**
+  - Overrode LineageOS ATV's 19-key partial `Vendor_1d5a_Product_c081.kl` with a full QWERTY keylayout so Bluetooth air-mouse/keyboard remotes (VID `1d5a`, PID `c081`, e.g. iPazzPort X6B-B) retain full keyboard input.
+
+### Added
+- **Visible OOBE Bluetooth Pairing Skip Option (`device/mersive/sp8096/patches/0002-tvsettings-add-skip-button-in-oobe-bt-pairing.patch`, `scripts/sync.sh`, PR #18, credit `@birwin88`):**
+  - Added a visible, focusable **Skip** option to `TvSettings` `AddAccessoryActivity` when launched during OOBE (`no_input_mode=true`) so users without a Bluetooth accessory can skip cleanly without waiting for the 90 s timeout.
+
 ## [Rev 4] - 2026-12-25
 
 Hardware-verified source-built **LineageOS 22.2 Native Android TV** (`lineage_sp8096-bp1a-userdebug`) on Linux `4.4.302-podmin+` (`0001`-`0037`): `73.19 s` clean eMMC boot, `0` crashes/ANRs, `0` HDMI-CEC discovery error spam, automatic Wi-Fi `power_save off` after DHCP, 4K60 VP9 hardware decode (`OMX.qcom.video.decoder.vp9`), and full streaming/gaming app validation.

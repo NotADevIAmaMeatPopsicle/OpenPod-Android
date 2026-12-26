@@ -39,7 +39,7 @@ export POD_KERNEL_SRC="$POD_WORK/android_kernel_lge_msm8996"
 export POD_OUT="$POD_WORK/build-pod-minimal"
 export POD_JOBS="$(nproc)"
 
-# Apply the full ordered series through 0037, then copy the shims.
+# Apply the full ordered series through 0038, then copy the shims.
 cd "$POD_KERNEL_SRC"
 for p in /path/to/repo/kernel/patches/*.patch; do
   git apply "$p"
