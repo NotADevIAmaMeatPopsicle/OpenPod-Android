@@ -48,6 +48,10 @@ cp /path/to/repo/kernel/shims/wlan.c drivers/misc/wlan.c
 grep -q "wlan.o" drivers/misc/Makefile || echo "obj-m += wlan.o" >> drivers/misc/Makefile
 
 # Build Image.gz and loadable modules (ath10k_pci, bluetooth-power, wlan, etc.)
+# Fast boot (quiet, no IOMMU pagetable selftest) is the default; set
+# POD_VERBOSE_BOOT=1 to restore earlycon, ignore_loglevel, and the IOMMU
+# selftest across build-minimal-diagnostic.sh, pack-los22-boot.sh, and
+# pack-los22-recovery.sh.
 bash /path/to/repo/kernel/scripts/build-minimal-diagnostic.sh
 
 # Build static arm64 HDMI-CEC daemon (install to /vendor/bin/pod-cec-daemon)
@@ -133,7 +137,9 @@ For a full source-built **LineageOS 22.2 Native Android TV** image (`lineage_sp8
      ```
    - **Check layout, pack, and verify before touching hardware:**
      ```bash
-     EXTRA_CMDLINE="console=ttyMSM0,115200n8 earlycon=msm_serial_dm,0x075b0000 ignore_loglevel androidboot.selinux=permissive androidboot.boot_devices=soc/7464900.sdhci loop.max_part=7"
+     # Default fast-boot cmdline (swap "quiet" back to
+     # "earlycon=msm_serial_dm,0x075b0000 ignore_loglevel" for verbose serial bringup).
+     EXTRA_CMDLINE="console=ttyMSM0,115200n8 quiet androidboot.selinux=permissive androidboot.boot_devices=soc/7464900.sdhci loop.max_part=7"
      python3 "$REPO_ROOT/kernel/scripts/check-image-layout.py" "$IMG" "$DTB" --boot-header "$STOCK_BOOT"
      VERITY_KEY=/path/to/verity.pem POD_EXTRA_CMDLINE="$EXTRA_CMDLINE" \
        python3 -I "$REPO_ROOT/kernel/scripts/pack-pod-boot.py" \
