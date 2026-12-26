@@ -24,7 +24,13 @@ mkdir -p "$OUT_DIR"
 RAMDISK="$OUT_DIR/los22-pod-recovery-ramdisk.gz"
 OUT_U="$OUT_DIR/pod44-los22-recovery-unsigned.img"
 OUT_S="$OUT_DIR/pod44-los22-recovery-signed.img"
-EXTRA_CMDLINE="console=ttyMSM0,115200n8 earlycon=msm_serial_dm,0x075b0000 ignore_loglevel androidboot.selinux=permissive androidboot.boot_devices=soc/7464900.sdhci loop.max_part=7"
+POD_VERBOSE_BOOT="${POD_VERBOSE_BOOT:-0}"
+if [ "$POD_VERBOSE_BOOT" = 1 ]; then
+  DEFAULT_EXTRA_CMDLINE="console=ttyMSM0,115200n8 earlycon=msm_serial_dm,0x075b0000 ignore_loglevel androidboot.selinux=permissive androidboot.boot_devices=soc/7464900.sdhci loop.max_part=7"
+else
+  DEFAULT_EXTRA_CMDLINE="console=ttyMSM0,115200n8 quiet androidboot.selinux=permissive androidboot.boot_devices=soc/7464900.sdhci loop.max_part=7"
+fi
+EXTRA_CMDLINE="${POD_EXTRA_CMDLINE:-$DEFAULT_EXTRA_CMDLINE}"
 
 echo "=== Patching recovery ramdisk for SP8096 (eMMC + 7600000.dwc3) ==="
 # 1. Remove LG-only sns/drm/mpt partitions from recovery.fstab if present

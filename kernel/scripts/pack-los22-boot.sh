@@ -18,7 +18,13 @@ mkdir -p "$OUT_DIR"
 RAMDISK="$OUT_DIR/los22-pod-boot-ramdisk.gz"
 OUT_U="$OUT_DIR/pod44-los22-boot-unsigned.img"
 OUT_S="$OUT_DIR/pod44-los22-boot-signed.img"
-EXTRA_CMDLINE="console=ttyMSM0,115200n8 earlycon=msm_serial_dm,0x075b0000 ignore_loglevel androidboot.selinux=permissive androidboot.boot_devices=soc/7464900.sdhci loop.max_part=7"
+POD_VERBOSE_BOOT="${POD_VERBOSE_BOOT:-0}"
+if [ "$POD_VERBOSE_BOOT" = 1 ]; then
+  DEFAULT_EXTRA_CMDLINE="console=ttyMSM0,115200n8 earlycon=msm_serial_dm,0x075b0000 ignore_loglevel androidboot.selinux=permissive androidboot.boot_devices=soc/7464900.sdhci loop.max_part=7"
+else
+  DEFAULT_EXTRA_CMDLINE="console=ttyMSM0,115200n8 quiet androidboot.selinux=permissive androidboot.boot_devices=soc/7464900.sdhci loop.max_part=7"
+fi
+EXTRA_CMDLINE="${POD_EXTRA_CMDLINE:-$DEFAULT_EXTRA_CMDLINE}"
 
 python3 "$REPO_ROOT/kernel/scripts/check-image-layout.py" "$IMG" "$DTB" --boot-header "$STOCK"
 (cd "$POD_WORK/los22-boot-ramdisk" && find . | cpio -o -H newc --quiet | gzip -9 > "$RAMDISK")

@@ -8,6 +8,13 @@ POD_KERNEL_SRC="${POD_KERNEL_SRC:-$POD_WORK/android_kernel_lge_msm8996}"
 POD_OUT="${POD_OUT:-$POD_WORK/build-pod-minimal}"
 POD_JOBS="${POD_JOBS:-$(nproc)}"
 POD_LOG="${POD_LOG:-$POD_WORK/pod-minimal-build.log}"
+POD_VERBOSE_BOOT="${POD_VERBOSE_BOOT:-0}"
+
+if [ "$POD_VERBOSE_BOOT" = 1 ]; then
+  KERNEL_CMDLINE="earlycon=msm_serial_dm,0x075b0000 console=ttyMSM0,115200n8 ignore_loglevel androidboot.selinux=permissive"
+else
+  KERNEL_CMDLINE="console=ttyMSM0,115200n8 quiet androidboot.selinux=permissive"
+fi
 
 mkdir -p "$POD_OUT" "$(dirname "$POD_LOG")"
 exec > >(tee "$POD_LOG") 2>&1
@@ -18,7 +25,7 @@ make O="$POD_OUT" msm_defconfig
 scripts/config --file "$POD_OUT/.config" \
   -e SERIAL_MSM -e SERIAL_MSM_CONSOLE -e SERIAL_EARLYCON \
   -e CMDLINE_EXTEND -d CMDLINE_FROM_BOOTLOADER \
-  --set-str CMDLINE "earlycon=msm_serial_dm,0x075b0000 console=ttyMSM0,115200n8 ignore_loglevel androidboot.selinux=permissive" \
+  --set-str CMDLINE "$KERNEL_CMDLINE" \
   -e MMC_SDHCI_MSM \
   -e USB_CONFIGFS -e USB_CONFIGFS_F_FS -e USB_CONFIGFS_UEVENT \
   -e NOP_USB_XCEIV \
@@ -46,6 +53,13 @@ scripts/config --file "$POD_OUT/.config" \
   -d QCA_CLD_WLAN -d CNSS -d CNSS_UTILS -d CNSS_CRYPTO \
   -m MAC80211 -e MAC80211_RC_MINSTREL -e MAC80211_RC_MINSTREL_HT -m ATH_COMMON -e ATH_CARDS -m ATH10K -m ATH10K_PCI \
   --set-str LOCALVERSION -podmin
+# Fast boot by default: skip the ~3.65 s boot-time IOMMU pagetable selftest
+# (Module.symvers stays byte-identical). Set POD_VERBOSE_BOOT=1 to restore
+# earlycon, ignore_loglevel, and the IOMMU selftest for serial bringup.
+if [ "$POD_VERBOSE_BOOT" != 1 ]; then
+  scripts/config --file "$POD_OUT/.config" \
+    -d IOMMU_IO_PGTABLE_FAST_SELFTEST
+fi
 # Optional telemetry experiment. GPIO tracing changes the GPIO symbol CRCs
 # expected by the existing Bluetooth power module.
 if [ "${POD_BPF_TRACE:-0}" = 1 ]; then
@@ -53,6 +67,12 @@ if [ "${POD_BPF_TRACE:-0}" = 1 ]; then
     -e FTRACE -e KPROBES -e KPROBE_EVENT -e BPF_EVENTS -d TRACING_EVENTS_GPIO
 fi
 make O="$POD_OUT" olddefconfig
+if [ "$POD_VERBOSE_BOOT" != 1 ]; then
+  grep -qx '# CONFIG_IOMMU_IO_PGTABLE_FAST_SELFTEST is not set' "$POD_OUT/.config"
+  grep -qx 'CONFIG_CMDLINE="console=ttyMSM0,115200n8 quiet androidboot.selinux=permissive"' "$POD_OUT/.config"
+else
+  grep -qx 'CONFIG_CMDLINE="earlycon=msm_serial_dm,0x075b0000 console=ttyMSM0,115200n8 ignore_loglevel androidboot.selinux=permissive"' "$POD_OUT/.config"
+fi
 if [ "${POD_BPF_TRACE:-0}" = 1 ]; then
   grep -qx 'CONFIG_BPF_EVENTS=y' "$POD_OUT/.config"
   grep -qx '# CONFIG_TRACING_EVENTS_GPIO is not set' "$POD_OUT/.config"
