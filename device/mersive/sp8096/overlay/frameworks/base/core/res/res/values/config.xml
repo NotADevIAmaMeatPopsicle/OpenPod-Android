@@ -17,4 +17,18 @@
     <!-- Wall/PoE+ set-top box: never trigger kernel mem suspend (drops BT HID and breaks HDMI wake) -->
     <bool name="config_useAutoSuspend">false</bool>
     <bool name="config_powerDecoupleAutoSuspendModeFromDisplay">true</bool>
+
+    <!-- Ignore input-switch / AVR ARC bounces (still sleeps cleanly on TV <Standby>) -->
+    <bool name="config_cecPowerStateChangeOnActiveSourceLostNone_default">true</bool>
+    <bool name="config_cecPowerStateChangeOnActiveSourceLostStandbyNow_default">false</bool>
+
+    <!-- Override msm8996-common phone SystemUI path with Android TV TvSystemUI -->
+    <string-array translatable="false" name="config_defaultPinnerServiceFiles">
+        <item>"/system/framework/framework.jar"</item>
+        <item>"/system/framework/services.jar"</item>
+        <item>"/apex/com.android.art/javalib/core-oj.jar"</item>
+        <item>"/apex/com.android.art/javalib/core-libart.jar"</item>
+        <item>"/system_ext/priv-app/TvSystemUI/TvSystemUI.apk"</item>
+        <item>"/system/bin/surfaceflinger"</item>
+    </string-array>
 </resources>

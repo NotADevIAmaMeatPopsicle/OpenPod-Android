@@ -57,6 +57,7 @@ namespace {
 constexpr const char* kCecBase = "/sys/devices/virtual/graphics/fb1/cec";
 constexpr const char* kCecPaPath = "/sys/devices/virtual/graphics/fb1/pa";
 constexpr const char* kFbConnectedPath = "/sys/class/graphics/fb1/connected";
+constexpr const char* kFbHpdPath = "/sys/class/graphics/fb1/hpd";
 constexpr const char* kHdmiSwitchPath = "/sys/class/switch/hdmi/state";
 constexpr uint32_t kCecVersion14 = 0x05;
 constexpr uint32_t kVendorId = 0x001582;
@@ -89,10 +90,19 @@ uint16_t readPhysicalAddress() {
     return (v > 0 && v <= 0xFFFF) ? static_cast<uint16_t>(v) : 0x1000;
 }
 
-bool readHdmiConnected() {
+bool readSwitchConnected() {
     char buf[8] = {0};
     int fd = open(kHdmiSwitchPath, O_RDONLY);
     if (fd < 0) fd = open(kFbConnectedPath, O_RDONLY);
+    if (fd < 0) return false;
+    ssize_t n = read(fd, buf, sizeof(buf) - 1);
+    close(fd);
+    return (n > 0 && buf[0] == '1');
+}
+
+bool readFbHpdPowered() {
+    char buf[8] = {0};
+    int fd = open(kFbHpdPath, O_RDONLY);
     if (fd < 0) return false;
     ssize_t n = read(fd, buf, sizeof(buf) - 1);
     close(fd);
@@ -216,7 +226,7 @@ public:
     }
 
     Return<bool> isConnected(int32_t portId) override {
-        return (portId == 1) && readHdmiConnected();
+        return (portId == 1) && (readSwitchConnected() || readFbHpdPowered());
     }
 
 private:
@@ -226,7 +236,8 @@ private:
             ALOGE("Failed to open %s/rd_msg: %s", kCecBase, strerror(errno));
             return;
         }
-        bool lastConnected = readHdmiConnected();
+        bool lastSwitch = readSwitchConnected();
+        bool reportedConnected = lastSwitch || readFbHpdPowered();
         struct pollfd pfd = { .fd = rfd, .events = POLLPRI | POLLERR, .revents = 0 };
         while (mRunning) {
             int pr = poll(&pfd, 1, 1000);
@@ -235,17 +246,29 @@ private:
                 mCecOn = (writeSysfs(std::string(kCecBase) + "/enable", "1") == 0);
                 if (mCecOn) ALOGI("CEC enabled");
             }
-            bool nowConnected = readHdmiConnected();
-            if (nowConnected != lastConnected) {
-                lastConnected = nowConnected;
-                sp<IHdmiCecCallback> cb;
-                {
-                    std::lock_guard<std::mutex> lock(mCbMutex);
-                    cb = mCallback;
-                }
-                if (cb != nullptr) {
-                    HotplugEvent ev{ .connected = nowConnected, .portId = 1 };
-                    cb->onHotplugEvent(ev);
+            // Poll silent switch/hdmi/state every 1 s; only read fb1/hpd (which logs
+            // DEV_DBG in mdss_hdmi_tx) on a switch state transition.
+            bool nowSwitch = readSwitchConnected();
+            if (nowSwitch != lastSwitch) {
+                lastSwitch = nowSwitch;
+                bool nowConnected = nowSwitch ? true : readFbHpdPowered();
+                if (nowConnected != reportedConnected) {
+                    reportedConnected = nowConnected;
+                    sp<IHdmiCecCallback> cb;
+                    {
+                        std::lock_guard<std::mutex> lock(mCbMutex);
+                        cb = mCallback;
+                    }
+                    if (cb != nullptr) {
+                        HotplugEvent ev{ .connected = nowConnected, .portId = 1 };
+                        auto ret = cb->onHotplugEvent(ev);
+                        if (!ret.isOk()) {
+                            ALOGW("onHotplugEvent failed (%s); clearing dead callback",
+                                  ret.description().c_str());
+                            std::lock_guard<std::mutex> lock(mCbMutex);
+                            if (mCallback == cb) mCallback = nullptr;
+                        }
+                    }
                 }
             }
             if (pr <= 0) continue;
@@ -277,7 +300,13 @@ private:
                         cb = mCallback;
                     }
                     if (cb != nullptr) {
-                        cb->onCecMessage(msg);
+                        auto ret = cb->onCecMessage(msg);
+                        if (!ret.isOk()) {
+                            ALOGW("onCecMessage failed (%s); clearing dead callback",
+                                  ret.description().c_str());
+                            std::lock_guard<std::mutex> lock(mCbMutex);
+                            if (mCallback == cb) mCallback = nullptr;
+                        }
                     }
                 }
             }
