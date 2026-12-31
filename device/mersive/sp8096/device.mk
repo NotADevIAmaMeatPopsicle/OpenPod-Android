@@ -107,6 +107,12 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/OpenPodSettings/privapp-permissions-openpod.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/privapp-permissions-openpod.xml
 
+# Open-source Android TV Remote Protocol v2 service (TCP 6466/6467 + _androidtvremote2._tcp, zero GApps)
+PRODUCT_PACKAGES += \
+    OpenPodRemote
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/OpenPodRemote/privapp-permissions-openpod-remote.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/privapp-permissions-openpod-remote.xml
+
 # Xbox Bluetooth and USB controller keylayouts
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/Vendor_045e_Product_0b22.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Vendor_045e_Product_0b22.kl \
