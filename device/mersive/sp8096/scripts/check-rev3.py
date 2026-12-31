@@ -47,6 +47,8 @@ required = (
 )
 if rev4:
     required += (
+        "priv-app/OpenPodRemote/OpenPodRemote.apk",
+        "etc/permissions/privapp-permissions-openpod-remote.xml",
         "bin/hw/android.hardware.tv.cec@1.0-service.sp8096",
         "etc/init/android.hardware.tv.cec@1.0-service.sp8096.rc",
         "etc/audio_policy_configuration.xml",
